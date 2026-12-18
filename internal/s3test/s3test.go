@@ -37,11 +37,12 @@ import (
 	"github.com/Yornik/soiree/internal/objstore"
 )
 
-// Image is MinIO, pinned by digest, from quay.io — the project no longer
-// publishes to Docker Hub. It is a fixture, not a dependency of anything that
-// ships: the claim under test is "this is how S3 behaves", and the published
-// AWS signature example in internal/objstore is the other half of that claim.
-const Image = "quay.io/minio/minio:RELEASE.2025-09-07T16-13-09Z@sha256:14cea493d9a34af32f524e538b8346cf79f3321eff8e708c1e2960462bd8936e"
+// Image is MinIO (community pgsty/minio build), pinned by digest, because
+// upstream withdrew anonymous pulls from Quay and Docker Hub. It is a
+// fixture, not a dependency of anything that ships: the claim under test is
+// "this is how S3 behaves", and the published AWS signature example in
+// internal/objstore is the other half of that claim.
+const Image = "docker.io/pgsty/minio:RELEASE.2026-08-04T00-00-00Z@sha256:b6bfe7239bfc83fb90d31612d9704d86039dd714f7904b3f1ad68f211e602372"
 
 // The container's fixed identity. Nothing here is a secret: the bucket lives
 // for one test binary, on loopback.

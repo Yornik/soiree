@@ -45,9 +45,9 @@ const PG_PASSWORD = 'soiree';
 const PG_DB = 'soiree';
 
 // The bucket. The same image, pinned the same way, as internal/s3test uses for
-// the Go tests; quay.io because the project no longer publishes to Docker Hub.
+// the Go tests; pgsty/minio because upstream withdrew anonymous pulls.
 const S3_IMAGE = process.env.SOIREE_E2E_S3_IMAGE ||
-  'quay.io/minio/minio:RELEASE.2025-09-07T16-13-09Z@sha256:14cea493d9a34af32f524e538b8346cf79f3321eff8e708c1e2960462bd8936e';
+  'docker.io/pgsty/minio:RELEASE.2026-08-04T00-00-00Z@sha256:b6bfe7239bfc83fb90d31612d9704d86039dd714f7904b3f1ad68f211e602372';
 const S3_CONTAINER = process.env.SOIREE_E2E_S3_CONTAINER || `soiree-e2e-s3-${S3_PORT}`;
 const S3_KEY = 'soiree-e2e';
 const S3_SECRET = 'soiree-e2e-secret';
