@@ -389,7 +389,7 @@ SOIREE_DEMO_DATA=true go run ./cmd/soiree
 The full suite additionally exercises the store and migrations against a real
 PostgreSQL, and the attachment handlers against a real S3, both via
 testcontainers, so it needs Docker and will pull `postgres:18-alpine` and a
-digest-pinned `quay.io/minio/minio`:
+digest-pinned `pgsty/minio`:
 
 ```bash
 go test ./...
