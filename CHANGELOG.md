@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.4.1](https://github.com/Yornik/soiree/compare/v1.4.0...v1.4.1) (2026-12-19)
+
+
+### Bug Fixes
+
+* **ci:** update Go to 1.27.5 and replace MinIO test image ([#141](https://github.com/Yornik/soiree/issues/141)) ([ce6118c](https://github.com/Yornik/soiree/commit/ce6118c8e8ba505ed6b78deaeecf05e0c1d27521))
+* **deps:** update module github.com/andybalholm/brotli to v1.3.0 ([#144](https://github.com/Yornik/soiree/issues/144)) ([a64b832](https://github.com/Yornik/soiree/commit/a64b8328b3ae697d6914888ab9cad7335bab80e4))
+* **deps:** update module github.com/fxamacker/cbor/v2 to v2.10.0 ([#145](https://github.com/Yornik/soiree/issues/145)) ([e88b4bc](https://github.com/Yornik/soiree/commit/e88b4bc3506ffc716b8f28a5c9cba22a2b83f764))
+* **deps:** update module github.com/jackc/pgx/v5 to v5.13.0 ([#146](https://github.com/Yornik/soiree/issues/146)) ([2600633](https://github.com/Yornik/soiree/commit/2600633198e272b8b5fe3333e3fb1cc1928924d5))
+* **deps:** update patch updates ([#134](https://github.com/Yornik/soiree/issues/134)) ([bdab235](https://github.com/Yornik/soiree/commit/bdab235bd99742ff791a146d417e4504e6ba780d))
+* **deps:** update testcontainers-go monorepo to v0.45.0 ([#147](https://github.com/Yornik/soiree/issues/147)) ([4f5be3e](https://github.com/Yornik/soiree/commit/4f5be3e816a28936f8a5a714851a99c75cd098c4))
+
 ## [1.4.0](https://github.com/Yornik/soiree/compare/v1.3.0...v1.4.0) (2026-09-21)
 
 
