@@ -1,0 +1,858 @@
+/* ==========================================================================
+   Soiree Design v2 — Tasks Module ("Warm Editorial Ledger")
+   Scoped strictly to @media screen + :root[data-design="modern"] so Classic
+   mode and @media print remain completely untouched.
+   ========================================================================== */
+
+@media screen {
+  /* ------------------------------------------------------------------------
+     1. Status Filter Bar + Progressive Tasks Toolbar (.v2-task-bar)
+     ------------------------------------------------------------------------ */
+  :root[data-design="modern"] #panel-tasks #taskFilters {
+    margin-bottom: 12px;
+  }
+
+  :root[data-design="modern"] #panel-tasks .v2-task-bar {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius-md);
+    padding: 10px 14px;
+    margin-bottom: 14px;
+    box-shadow: var(--shadow-card);
+  }
+
+  :root[data-design="modern"] #panel-tasks .v2-task-bar[hidden],
+  :root[data-design="modern"] #panel-tasks .v2-task-bar-owners[hidden],
+  :root[data-design="modern"] #panel-tasks .v2-task-empty[hidden],
+  :root[data-design="modern"] #panel-tasks .v2-clear-btn[hidden],
+  :root[data-design="modern"] #panel-tasks .v2-task-count[hidden] {
+    display: none !important;
+  }
+
+  :root[data-design="modern"] #panel-tasks .v2-task-bar-main {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+  }
+
+  :root[data-design="modern"] #panel-tasks .v2-task-group {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  :root[data-design="modern"] #panel-tasks .v2-task-meta-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin-left: auto;
+  }
+
+  :root[data-design="modern"] #panel-tasks .v2-sort-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  :root[data-design="modern"] #panel-tasks .v2-group-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    white-space: nowrap;
+  }
+
+  /* Quick toggle chips (Overdue, Hide done, Owner filters) */
+  :root[data-design="modern"] #panel-tasks .v2-chip {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    padding: 5px 11px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--rule-mid);
+    background: var(--surface);
+    color: var(--ink-2);
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.25;
+    cursor: pointer;
+    transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+  }
+
+  :root[data-design="modern"] #panel-tasks .v2-chip:hover {
+    background: var(--surface-2);
+    border-color: var(--rule-ink);
+    color: var(--ink);
+  }
+
+  :root[data-design="modern"] #panel-tasks .v2-chip.active {
+    background: var(--committed-soft);
+    border-color: var(--committed);
+    color: var(--committed);
+  }
+
+  :root[data-design="modern"] #panel-tasks .v2-chip-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+  }
+
+  :root[data-design="modern"] #panel-tasks .v2-chip-count {
+    font-size: 11.5px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    opacity: 0.8;
+    flex-shrink: 0;
+  }
+
+  :root[data-design="modern"] #panel-tasks .v2-chip-count:empty {
+    display: none;
+  }
+
+  /* Overdue urgency chip */
+  :root[data-design="modern"] #panel-tasks .v2-chip-dot {
+    display: none;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    flex-shrink: 0;
+  }
+
+  :root[data-design="modern"] #panel-tasks .v2-chip-overdue.has-overdue {
+    background: var(--alarm-soft);
+    border-color: transparent;
+    color: var(--alarm);
+  }
+
+  :root[data-design="modern"] #panel-tasks .v2-chip-overdue.has-overdue .v2-chip-dot {
+    display: inline-block;
+  }
+
+  :root[data-design="modern"] #panel-tasks .v2-chip-overdue.has-overdue:hover {
+    border-color: var(--alarm);
+  }
+
+  :root[data-design="modern"] #panel-tasks .v2-chip-overdue.active {
+    background: var(--alarm);
+    border-color: var(--alarm);
+    color: var(--paper);
+  }
+
+  :root[data-design="modern"] #panel-tasks .v2-chip-overdue.active .v2-chip-count {
+    opacity: 0.92;
+  }
+
+  /* Hide / Show done chip */
+  :root[data-design="modern"] #panel-tasks .v2-chip-done.active {
+    background: var(--paid-soft);
+    border-color: var(--paid);
+    color: var(--paid);
+  }
+
+  /* Sort segmented toggle */
+  :root[data-design="modern"] #panel-tasks .v2-seg {
+    display: inline-flex;
+    align-items: center;
+    background: var(--surface-2);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius-sm);
+    padding: 2px;
+    gap: 2px;
+  }
+
+  :root[data-design="modern"] #panel-tasks .v2-sort-btn {
+    appearance: none;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--ink-2);
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 500;
+    padding: 4px 10px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.14s ease, color 0.14s ease;
+  }
+
+  :root[data-design="modern"] #panel-tasks .v2-sort-btn:hover {
+    color: var(--ink);
+    background: var(--surface-hover);
+  }
+
+  :root[data-design="modern"] #panel-tasks .v2-sort-btn.active {
+    background: var(--surface);
+    color: var(--ink);
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
+  }
+
+  /* Filtered count + Clear filters action */
+  :root[data-design="modern"] #panel-tasks .v2-task-count {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  :root[data-design="modern"] #panel-tasks .v2-clear-btn {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--committed);
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 4px 7px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.14s ease, color 0.14s ease;
+  }
+
+  :root[data-design="modern"] #panel-tasks .v2-clear-btn:hover {
+    background: var(--committed-soft);
+  }
+
+  /* Owner filter row */
+  :root[data-design="modern"] #panel-tasks .v2-task-bar-owners {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    padding-top: 9px;
+    border-top: 1px solid var(--rule);
+  }
+
+  :root[data-design="modern"] #panel-tasks .v2-owner-chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  :root[data-design="modern"] #panel-tasks .v2-chip-owner {
+    padding: 4px 10px;
+    font-weight: 500;
+    max-width: 220px;
+  }
+
+  :root[data-design="modern"] #panel-tasks .v2-chip-owner.active {
+    font-weight: 600;
+  }
+
+  /* ------------------------------------------------------------------------
+     2. Elevated Task Table Card & Column Balance
+     ------------------------------------------------------------------------ */
+  :root[data-design="modern"] #panel-tasks .table-wrap {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-card);
+    overflow-x: auto;
+  }
+
+  :root[data-design="modern"] #panel-tasks table.tasks {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 14px;
+    background: transparent;
+  }
+
+  :root[data-design="modern"] #panel-tasks table.tasks thead th {
+    background: var(--surface-2);
+    color: var(--ink-2);
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: 11px 14px;
+    border-bottom: 1px solid var(--rule-mid);
+  }
+
+  :root[data-design="modern"] #panel-tasks table.tasks thead th:first-child {
+    border-top-left-radius: calc(var(--radius-md) - 1px);
+  }
+
+  :root[data-design="modern"] #panel-tasks table.tasks thead th:last-child {
+    border-top-right-radius: calc(var(--radius-md) - 1px);
+  }
+
+  :root[data-design="modern"] #panel-tasks table.tasks tbody tr {
+    background: var(--surface);
+    transition: background-color 0.12s ease;
+  }
+
+  :root[data-design="modern"] #panel-tasks table.tasks tbody tr:hover {
+    background: var(--surface-hover);
+  }
+
+  :root[data-design="modern"] #panel-tasks table.tasks tbody tr.v2-task-hidden {
+    display: none;
+  }
+
+  :root[data-design="modern"] #panel-tasks table.tasks tbody td {
+    padding: 8px 14px;
+    border-bottom: 1px solid var(--rule);
+    vertical-align: middle;
+  }
+
+  :root[data-design="modern"] #panel-tasks table.tasks tbody tr:last-child td,
+  :root[data-design="modern"] #panel-tasks table.tasks tbody tr.v2-last-visible td {
+    border-bottom: 0;
+  }
+
+  :root[data-design="modern"] #panel-tasks table.tasks tbody td.empty-cell {
+    padding: 24px 16px;
+    color: var(--ink-2);
+    font-size: 14px;
+  }
+
+  /* Desktop column proportions: generous title column to eliminate clipping */
+  @media (min-width: 721px) {
+    :root[data-design="modern"] #panel-tasks table.tasks {
+      table-layout: fixed;
+      min-width: 840px;
+    }
+
+    :root[data-design="modern"] #panel-tasks table.tasks thead th:nth-child(1),
+    :root[data-design="modern"] #panel-tasks table.tasks thead th:nth-child(2),
+    :root[data-design="modern"] #panel-tasks table.tasks thead th:nth-child(3) {
+      padding-left: 23px;
+    }
+
+    :root[data-design="modern"] #panel-tasks table.tasks thead th:nth-child(4) {
+      padding-left: 25px;
+    }
+
+    :root[data-design="modern"] #panel-tasks table.tasks th:nth-child(1) {
+      width: calc(52% - 44px);
+    }
+
+    :root[data-design="modern"] #panel-tasks table.tasks th:nth-child(2) {
+      width: 18%;
+    }
+
+    :root[data-design="modern"] #panel-tasks table.tasks th:nth-child(3) {
+      width: 16%;
+    }
+
+    :root[data-design="modern"] #panel-tasks table.tasks th:nth-child(4) {
+      width: 14%;
+    }
+
+    :root[data-design="modern"] #panel-tasks table.tasks th:nth-child(5),
+    :root[data-design="modern"] #panel-tasks table.tasks td.del-cell {
+      width: 44px;
+      padding-left: 6px;
+      padding-right: 6px;
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+     3. Field Treatments (Title Ellipsis/Reveal, Owner, Due Date + Micro-Hint)
+     ------------------------------------------------------------------------ */
+  :root[data-design="modern"] #panel-tasks table.tasks tbody td input[type="text"],
+  :root[data-design="modern"] #panel-tasks table.tasks tbody td input[type="date"] {
+    min-width: 0;
+    padding: 6px 8px;
+    border-radius: var(--radius-sm);
+    border: 1px solid transparent;
+    background: transparent;
+    font-size: 14px;
+    transition: border-color 0.14s ease, background-color 0.14s ease;
+  }
+
+  :root[data-design="modern"] #panel-tasks table.tasks tbody td:first-child input[type="text"] {
+    font-weight: 500;
+    color: var(--ink);
+    text-overflow: ellipsis;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  :root[data-design="modern"] #panel-tasks table.tasks tbody td:nth-child(2) input[type="text"] {
+    color: var(--ink-2);
+    text-overflow: ellipsis;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  :root[data-design="modern"] #panel-tasks table.tasks tbody td input[type="text"]:hover,
+  :root[data-design="modern"] #panel-tasks table.tasks tbody td input[type="date"]:hover {
+    border-color: var(--rule-mid);
+    background: var(--surface);
+  }
+
+  :root[data-design="modern"] #panel-tasks table.tasks tbody td input[type="text"]:focus,
+  :root[data-design="modern"] #panel-tasks table.tasks tbody td input[type="date"]:focus {
+    text-overflow: clip;
+    background: var(--surface);
+    border-color: var(--committed);
+    color: var(--ink);
+  }
+
+  :root[data-design="modern"] #panel-tasks table.tasks tbody td input[type="date"] {
+    font-variant-numeric: tabular-nums;
+    font-size: 13.5px;
+  }
+
+  /* Relative due-date micro-hint beneath open task dates */
+  :root[data-design="modern"] #panel-tasks .v2-due-hint {
+    display: inline-block;
+    margin: 3px 0 0 9px;
+    font-size: 11.5px;
+    line-height: 1.25;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    color: var(--ink-2);
+  }
+
+  :root[data-design="modern"] #panel-tasks .v2-due-hint.is-late {
+    margin-left: 0;
+    padding: 2px 8px;
+    border-radius: var(--radius-pill);
+    background: var(--alarm-soft);
+    color: var(--alarm);
+    font-weight: 600;
+  }
+
+  :root[data-design="modern"] #panel-tasks .v2-due-hint.is-today {
+    margin-left: 0;
+    padding: 2px 8px;
+    border-radius: var(--radius-pill);
+    background: var(--lamp-soft);
+    color: var(--owed);
+    font-weight: 600;
+  }
+
+  :root[data-design="modern"] #panel-tasks .v2-due-hint.is-soon {
+    color: var(--owed);
+    font-weight: 600;
+  }
+
+  :root[data-design="modern"] #panel-tasks .v2-due-hint.is-upcoming {
+    color: var(--ink-2);
+    font-weight: 500;
+  }
+
+  /* ------------------------------------------------------------------------
+     4. Row Visual Hierarchy by State (Without Reordering Default DOM)
+     ------------------------------------------------------------------------ */
+  :root[data-design="modern"] #panel-tasks table.tasks tbody tr[data-status] td:first-child {
+    box-shadow: inset 3px 0 0 var(--rule-mid);
+  }
+
+  /* In-progress: warm lamp left accent */
+  :root[data-design="modern"] #panel-tasks table.tasks tbody tr[data-status="in-progress"] td:first-child {
+    box-shadow: inset 3px 0 0 var(--lamp);
+  }
+
+  /* Overdue: crimson left accent + soft alarm due-date highlight (wins over in-progress) */
+  :root[data-design="modern"] #panel-tasks table.tasks tbody tr.late {
+    background: color-mix(in srgb, var(--alarm) 4%, var(--surface));
+  }
+
+  :root[data-design="modern"] #panel-tasks table.tasks tbody tr.late:hover {
+    background: color-mix(in srgb, var(--alarm) 8%, var(--surface));
+  }
+
+  :root[data-design="modern"] #panel-tasks table.tasks tbody tr.late td:first-child {
+    box-shadow: inset 3px 0 0 var(--alarm);
+  }
+
+  :root[data-design="modern"] #panel-tasks table.tasks tbody tr.late input[type="date"] {
+    color: var(--alarm);
+    font-weight: 600;
+    background: var(--alarm-soft);
+    border-color: transparent;
+  }
+
+  :root[data-design="modern"] #panel-tasks table.tasks tbody tr.late input[type="date"]:hover {
+    border-color: var(--alarm);
+  }
+
+  :root[data-design="modern"] #panel-tasks table.tasks tbody tr.late input[type="date"]:focus {
+    background: var(--surface);
+    color: var(--alarm);
+    border-color: var(--alarm);
+  }
+
+  /* Done: quieter visual weight, tighter vertical rhythm, receding ink */
+  :root[data-design="modern"] #panel-tasks table.tasks tbody tr[data-status="done"] {
+    background: color-mix(in srgb, var(--surface-2) 48%, var(--surface));
+  }
+
+  :root[data-design="modern"] #panel-tasks table.tasks tbody tr[data-status="done"]:hover {
+    background: var(--surface-hover);
+  }
+
+  :root[data-design="modern"] #panel-tasks table.tasks tbody tr[data-status="done"] td {
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+
+  :root[data-design="modern"] #panel-tasks table.tasks tbody tr[data-status="done"] td:first-child {
+    box-shadow: inset 3px 0 0 color-mix(in srgb, var(--paid) 55%, transparent);
+  }
+
+  :root[data-design="modern"] #panel-tasks table.tasks tbody tr[data-status="done"] td:first-child input[type="text"] {
+    font-weight: 400;
+    color: var(--ink-2);
+    text-decoration: line-through;
+    text-decoration-thickness: 1px;
+  }
+
+  :root[data-design="modern"] #panel-tasks table.tasks tbody tr[data-status="done"] td:nth-child(2) input[type="text"],
+  :root[data-design="modern"] #panel-tasks table.tasks tbody tr[data-status="done"] input[type="date"] {
+    color: var(--ink-2);
+  }
+
+  /* ------------------------------------------------------------------------
+     5. Pill-Styled Status Select & Low-Emphasis Delete Button
+     ------------------------------------------------------------------------ */
+  :root[data-design="modern"] #panel-tasks table.tasks .status-select {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    padding: 5px 10px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--rule);
+    background: var(--surface-2);
+    color: var(--ink-2);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+  }
+
+  :root[data-design="modern"] #panel-tasks table.tasks .status-select:hover {
+    border-color: var(--rule-mid);
+  }
+
+  :root[data-design="modern"] #panel-tasks table.tasks .status-select:focus {
+    background: var(--surface);
+    border-color: var(--committed);
+  }
+
+  :root[data-design="modern"] #panel-tasks table.tasks tbody tr[data-status="in-progress"] .status-select {
+    background: var(--owed-soft);
+    border-color: transparent;
+    color: var(--owed);
+  }
+
+  :root[data-design="modern"] #panel-tasks table.tasks tbody tr[data-status="in-progress"] .status-select:hover {
+    border-color: var(--owed);
+  }
+
+  :root[data-design="modern"] #panel-tasks table.tasks tbody tr[data-status="done"] .status-select {
+    background: var(--paid-soft);
+    border-color: transparent;
+    color: var(--paid);
+  }
+
+  :root[data-design="modern"] #panel-tasks table.tasks tbody tr[data-status="done"] .status-select:hover {
+    border-color: var(--paid);
+  }
+
+  :root[data-design="modern"] #panel-tasks table.tasks .status-select:disabled {
+    cursor: default;
+    opacity: 0.78;
+  }
+
+  /* Delete button safety: quiet at rest, alarm tint on hover/focus */
+  :root[data-design="modern"] #panel-tasks table.tasks .del-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border-radius: var(--radius-sm);
+    color: var(--ink-3);
+    opacity: 0.62;
+    transition: opacity 0.14s ease, color 0.14s ease, background-color 0.14s ease;
+  }
+
+  :root[data-design="modern"] #panel-tasks table.tasks tbody tr:hover .del-btn,
+  :root[data-design="modern"] #panel-tasks table.tasks tbody tr:focus-within .del-btn {
+    opacity: 0.92;
+  }
+
+  :root[data-design="modern"] #panel-tasks table.tasks .del-btn:hover,
+  :root[data-design="modern"] #panel-tasks table.tasks .del-btn:focus-visible {
+    opacity: 1;
+    color: var(--alarm);
+    background: var(--alarm-soft);
+  }
+
+  /* Empty-filter notice (lives outside #tasksBody so row invariants stay pure) */
+  :root[data-design="modern"] #panel-tasks .v2-task-empty {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 14px;
+    padding: 18px 16px;
+    color: var(--ink-2);
+    font-size: 14px;
+    border-top: 1px solid var(--rule);
+  }
+
+  :root[data-design="modern"] #panel-tasks .v2-task-empty-clear {
+    margin-top: 0;
+  }
+
+  /* Archived & viewer mode polish */
+  :root[data-design="modern"] body.is-archived #panel-tasks table.tasks tbody td input:hover,
+  :root[data-design="modern"] body.role-viewer #panel-tasks table.tasks tbody td input:hover,
+  :root[data-design="modern"] body.is-archived #panel-tasks table.tasks .status-select:hover,
+  :root[data-design="modern"] body.role-viewer #panel-tasks table.tasks .status-select:hover {
+    border-color: transparent;
+    background: transparent;
+  }
+
+  :root[data-design="modern"] body.is-archived #panel-tasks table.tasks tbody tr.late input[type="date"]:hover,
+  :root[data-design="modern"] body.role-viewer #panel-tasks table.tasks tbody tr.late input[type="date"]:hover {
+    background: var(--alarm-soft);
+  }
+
+  :root[data-design="modern"] #panel-tasks #addTaskRow {
+    margin-top: 14px;
+  }
+
+  /* ------------------------------------------------------------------------
+     6. Mobile Card Layout (<= 720px) & Touch Target Floor
+     Preserves mobile.spec.js invariants: zero horizontal overflow, clean
+     stacked task cards, reading order, 44px targets, and >= 16px field text.
+     ------------------------------------------------------------------------ */
+  @media (max-width: 720px) {
+    :root[data-design="modern"] #panel-tasks #taskFilters .pill {
+      padding: 8px 10px;
+      font-size: 12.5px;
+    }
+
+    :root[data-design="modern"] #panel-tasks .v2-task-bar {
+      padding: 10px 12px;
+      gap: 8px;
+    }
+
+    :root[data-design="modern"] #panel-tasks .v2-task-bar-main {
+      gap: 8px;
+    }
+
+    :root[data-design="modern"] #panel-tasks .v2-task-meta-group {
+      margin-left: 0;
+    }
+
+    :root[data-design="modern"] #panel-tasks .v2-sort-group {
+      width: 100%;
+      justify-content: space-between;
+    }
+
+    :root[data-design="modern"] #panel-tasks .v2-chip-owner {
+      max-width: 100%;
+    }
+
+    :root[data-design="modern"] #panel-tasks .table-wrap {
+      background: transparent;
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+      overflow-x: visible;
+    }
+
+    :root[data-design="modern"] #panel-tasks table.tasks {
+      display: block;
+      min-width: 0;
+      table-layout: auto;
+    }
+
+    :root[data-design="modern"] #panel-tasks table.tasks thead {
+      display: none;
+    }
+
+    :root[data-design="modern"] #panel-tasks table.tasks tbody {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    :root[data-design="modern"] #panel-tasks table.tasks tbody tr {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      column-gap: 10px;
+      row-gap: 4px;
+      padding: 10px 12px 10px 15px;
+      border: 1px solid var(--rule);
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      box-shadow: var(--shadow-card);
+    }
+
+    :root[data-design="modern"] #panel-tasks table.tasks tbody tr[data-status] {
+      box-shadow: inset 3px 0 0 var(--rule-mid), var(--shadow-card);
+    }
+
+    :root[data-design="modern"] #panel-tasks table.tasks tbody tr[data-status="in-progress"] {
+      box-shadow: inset 3px 0 0 var(--lamp), var(--shadow-card);
+    }
+
+    :root[data-design="modern"] #panel-tasks table.tasks tbody tr.late {
+      background: color-mix(in srgb, var(--alarm) 4%, var(--surface));
+      box-shadow: inset 3px 0 0 var(--alarm), var(--shadow-card);
+    }
+
+    :root[data-design="modern"] #panel-tasks table.tasks tbody tr[data-status="done"] {
+      background: color-mix(in srgb, var(--surface-2) 55%, var(--surface));
+      box-shadow: inset 3px 0 0 color-mix(in srgb, var(--paid) 55%, transparent), var(--shadow-card);
+      padding-top: 8px;
+      padding-bottom: 8px;
+    }
+
+    :root[data-design="modern"] #panel-tasks table.tasks tbody tr[data-status] td:first-child,
+    :root[data-design="modern"] #panel-tasks table.tasks tbody tr.late td:first-child {
+      box-shadow: none;
+    }
+
+    :root[data-design="modern"] #panel-tasks table.tasks tbody td {
+      display: block;
+      padding: 2px 0;
+      border: 0;
+      min-width: 0;
+    }
+
+    :root[data-design="modern"] #panel-tasks table.tasks tbody tr[data-status="done"] td {
+      padding-top: 2px;
+      padding-bottom: 2px;
+    }
+
+    :root[data-design="modern"] #panel-tasks table.tasks tbody td:first-child {
+      grid-column: 1 / -1;
+    }
+
+    :root[data-design="modern"] #panel-tasks table.tasks tbody td:nth-child(3) {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      text-align: right;
+    }
+
+    :root[data-design="modern"] #panel-tasks table.tasks tbody td:nth-child(3) input[type="date"] {
+      width: auto;
+      max-width: 152px;
+      padding: 6px 6px;
+    }
+
+    :root[data-design="modern"] #panel-tasks table.tasks tbody td.del-cell {
+      width: auto;
+      text-align: right;
+      align-self: center;
+      padding: 0;
+    }
+
+    :root[data-design="modern"] #panel-tasks table.tasks tbody tr:has(td.empty-cell) {
+      display: block;
+      padding: 0;
+      box-shadow: var(--shadow-card);
+    }
+
+    :root[data-design="modern"] #panel-tasks table.tasks tbody td.empty-cell {
+      padding: 18px 14px;
+    }
+
+    :root[data-design="modern"] #panel-tasks table.tasks .status-select {
+      width: auto;
+      max-width: 100%;
+    }
+
+    :root[data-design="modern"] #panel-tasks .v2-due-hint {
+      margin: 3px 0 0;
+    }
+
+    :root[data-design="modern"] #panel-tasks .v2-task-empty {
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-card);
+    }
+  }
+
+  /* Coarse pointers & narrow viewports: enforce >= 16px field font-size (iOS zoom guard) & 44px targets */
+  @media (pointer: coarse), (max-width: 720px) {
+    :root[data-design="modern"] #panel-tasks table.tasks tbody td input[type="text"],
+    :root[data-design="modern"] #panel-tasks table.tasks tbody td input[type="date"],
+    :root[data-design="modern"] #panel-tasks table.tasks .status-select {
+      font-size: 16px;
+      min-height: 44px;
+    }
+
+    :root[data-design="modern"] #panel-tasks table.tasks tbody td:first-child input[type="text"] {
+      font-size: 17px;
+      font-weight: 600;
+    }
+
+    :root[data-design="modern"] #panel-tasks table.tasks .status-select {
+      padding: 8px 14px;
+    }
+
+    :root[data-design="modern"] #panel-tasks table.tasks .del-btn {
+      width: 44px;
+      height: 44px;
+      opacity: 0.85;
+    }
+
+    :root[data-design="modern"] #panel-tasks .v2-chip,
+    :root[data-design="modern"] #panel-tasks .v2-sort-btn,
+    :root[data-design="modern"] #panel-tasks .v2-clear-btn {
+      min-height: 40px;
+    }
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Forced-colors / Windows High Contrast preservation
+   -------------------------------------------------------------------------- */
+@media (forced-colors: active) {
+  :root[data-design="modern"] #panel-tasks .v2-task-bar,
+  :root[data-design="modern"] #panel-tasks .table-wrap,
+  :root[data-design="modern"] #panel-tasks .v2-seg {
+    border: 1px solid CanvasText;
+    background: Canvas;
+  }
+
+  :root[data-design="modern"] #panel-tasks .v2-chip,
+  :root[data-design="modern"] #panel-tasks .v2-sort-btn,
+  :root[data-design="modern"] #panel-tasks table.tasks .status-select {
+    border: 1px solid ButtonText;
+  }
+
+  :root[data-design="modern"] #panel-tasks .v2-chip.active,
+  :root[data-design="modern"] #panel-tasks .v2-sort-btn.active {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+    border-color: Highlight;
+  }
+
+  :root[data-design="modern"] #panel-tasks .v2-due-hint {
+    border: 1px solid CanvasText;
+    padding: 1px 6px;
+  }
+}

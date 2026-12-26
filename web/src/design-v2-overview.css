@@ -1,0 +1,1092 @@
+/* ==========================================================================
+   Soiree Design v2 — Overview Module ("Warm Editorial Ledger")
+   Owned by wt/v2-overview.
+   - Strictly scoped to @media screen + :root[data-design="modern"] so
+     Classic mode and @media print remain untouched.
+   - Forced-colors block at the foot restores High Contrast legibility for
+     every modern surface, gauge, bar, and timeline graphic.
+   ========================================================================== */
+
+@media screen {
+  /* ------------------------------------------------------------------------
+     1. Masthead & Run-up Timeline Polish
+     ------------------------------------------------------------------------ */
+  :root[data-design="modern"] .masthead .runup {
+    margin-top: 18px;
+    padding-top: 18px;
+    border-top: 1px solid var(--rule);
+    column-gap: 28px;
+  }
+
+  :root[data-design="modern"] .masthead .runup.no-scale {
+    margin-top: 16px;
+    padding-top: 14px;
+    align-items: baseline;
+  }
+
+  :root[data-design="modern"] .masthead .runup.no-scale .runup-ends {
+    margin-top: 0;
+  }
+
+  :root[data-design="modern"] body.is-archived .masthead .runup.no-scale .countdown-unit,
+  :root[data-design="modern"] body.is-reopened .masthead .runup.no-scale .countdown-unit {
+    margin-top: 0;
+  }
+
+  :root[data-design="modern"] .masthead .countdown-num {
+    color: var(--ink);
+    letter-spacing: -0.025em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  :root[data-design="modern"] .masthead .countdown-unit {
+    color: var(--ink-2);
+    font-size: 12.5px;
+    font-weight: 600;
+    margin-top: 6px;
+  }
+
+  :root[data-design="modern"] .masthead .runup-line {
+    background: var(--rule-ink);
+    border-radius: 1px;
+  }
+
+  :root[data-design="modern"] .masthead .runup-tick {
+    background: var(--rule-mid);
+  }
+
+  :root[data-design="modern"] .masthead .runup-today {
+    background: var(--lamp);
+    box-shadow: 0 0 0 4px var(--lamp-soft);
+  }
+
+  :root[data-design="modern"] .masthead .runup-day {
+    background: var(--surface);
+    border: 3px solid var(--ink);
+  }
+
+  :root[data-design="modern"] .masthead .runup-mark {
+    background: var(--ink);
+    color: var(--surface);
+    transition: background-color 0.14s ease;
+  }
+
+  :root[data-design="modern"] .masthead .runup-mark.late {
+    background: none;
+    border-color: var(--alarm);
+  }
+
+  :root[data-design="modern"] .masthead .runup-mark.next {
+    background: var(--committed);
+  }
+
+  :root[data-design="modern"] .masthead .runup-mark.next .runup-when {
+    color: var(--committed);
+  }
+
+  :root[data-design="modern"] .masthead .runup-mark:not(.late):hover,
+  :root[data-design="modern"] .masthead .runup-mark:not(.late):focus-visible,
+  :root[data-design="modern"] .masthead .runup-mark:not(.late)[aria-expanded="true"] {
+    background: var(--committed);
+  }
+
+  :root[data-design="modern"] .masthead .runup-mark:hover .runup-label,
+  :root[data-design="modern"] .masthead .runup-mark:focus-visible .runup-label,
+  :root[data-design="modern"] .masthead .runup-mark[aria-expanded="true"] .runup-label {
+    color: var(--ink);
+  }
+
+  :root[data-design="modern"] .masthead .runup-mark:hover .runup-when,
+  :root[data-design="modern"] .masthead .runup-mark:focus-visible .runup-when,
+  :root[data-design="modern"] .masthead .runup-mark[aria-expanded="true"] .runup-when {
+    color: var(--committed);
+  }
+
+  :root[data-design="modern"] .masthead .runup-mark:hover .runup-name,
+  :root[data-design="modern"] .masthead .runup-mark:focus-visible .runup-name,
+  :root[data-design="modern"] .masthead .runup-mark[aria-expanded="true"] .runup-name {
+    text-decoration: underline;
+    text-decoration-color: var(--committed);
+    text-underline-offset: 2px;
+  }
+
+  :root[data-design="modern"] .masthead .runup-mark:hover .runup-leader,
+  :root[data-design="modern"] .masthead .runup-mark:focus-visible .runup-leader,
+  :root[data-design="modern"] .masthead .runup-mark[aria-expanded="true"] .runup-leader {
+    background: var(--committed);
+  }
+
+  :root[data-design="modern"] .masthead .runup-ends {
+    align-items: center;
+    margin-top: 8px;
+    color: var(--ink-3);
+  }
+
+  :root[data-design="modern"] .masthead .runup-from.late {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 9px;
+    border-radius: var(--radius-pill);
+    background: var(--alarm-soft);
+    color: var(--alarm);
+    font-weight: 600;
+    line-height: 1.45;
+  }
+
+  :root[data-design="modern"] .masthead .countdown-date {
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  /* Run-up popover card polish */
+  :root[data-design="modern"] .sp-pop.runup-pop {
+    background: var(--surface);
+    border: 1px solid var(--rule-mid);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-sticky);
+    padding: 6px 14px;
+  }
+
+  :root[data-design="modern"] .sp-pop.runup-pop .when.late {
+    background: var(--alarm-soft);
+    color: var(--alarm);
+    padding: 1px 7px;
+    border-radius: var(--radius-pill);
+    font-weight: 600;
+  }
+
+  /* Archive banner polish (visibility stays governed by styles.css) */
+  :root[data-design="modern"] body.is-archived .archive-note,
+  :root[data-design="modern"] body.is-reopened .archive-note {
+    padding: 15px 20px;
+    margin-bottom: 18px;
+    border: 1px solid var(--rule-mid);
+    border-top: 2px solid var(--rule-ink);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    align-items: center;
+  }
+
+  /* ------------------------------------------------------------------------
+     2. Overview Two-Column Ledger Layout
+     ------------------------------------------------------------------------ */
+  :root[data-design="modern"] #panel-overview .overview-cols {
+    display: grid;
+    grid-template-columns: minmax(0, 5.5fr) minmax(0, 6.5fr);
+    column-gap: 22px;
+    row-gap: 18px;
+    align-items: start;
+  }
+
+  :root[data-design="modern"] #panel-overview .overview-cols > .block.money {
+    margin-bottom: 0;
+  }
+
+  :root[data-design="modern"] #panel-overview .todo {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    min-width: 0;
+  }
+
+  :root[data-design="modern"] #panel-overview .todo > .block {
+    margin-bottom: 0;
+  }
+
+  /* ------------------------------------------------------------------------
+     3. Money Card: Bar, 2x2 Ledger Grid, Gauges & Sponsor Mini Summary
+     ------------------------------------------------------------------------ */
+  :root[data-design="modern"] #panel-overview .money .moneybar {
+    height: 10px;
+    border-radius: var(--radius-pill);
+    background: var(--surface-2);
+    box-shadow: inset 0 0 0 1px var(--rule);
+    margin: 2px 0 20px;
+  }
+
+  :root[data-design="modern"] #panel-overview .money .moneybar-paid {
+    background: var(--paid);
+    border-top-left-radius: var(--radius-pill);
+    border-bottom-left-radius: var(--radius-pill);
+  }
+
+  :root[data-design="modern"] #panel-overview .money .moneybar-owed {
+    background: var(--lamp);
+    border-top-right-radius: var(--radius-pill);
+    border-bottom-right-radius: var(--radius-pill);
+  }
+
+  :root[data-design="modern"] #panel-overview .money .moneybar-ceiling {
+    top: -4px;
+    bottom: -4px;
+    width: 2.5px;
+    margin-left: -1.25px;
+    border-radius: 2px;
+    background: var(--ink);
+  }
+
+  :root[data-design="modern"] #panel-overview .money .moneybar-ceiling.over {
+    background: var(--alarm);
+  }
+
+  /* 2x2 editorial ledger grid */
+  :root[data-design="modern"] #panel-overview .money .reckoning.ledger {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    border: 0;
+    margin: 0 0 18px;
+  }
+
+  :root[data-design="modern"] #panel-overview .money .reckoning.ledger .fig {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    text-align: left;
+    gap: 0;
+    padding: 13px 14px 13px;
+    background: var(--surface-2);
+    border: 1px solid var(--rule);
+    box-shadow: inset 0 2.5px 0 0 var(--rule-mid);
+    border-radius: var(--radius-md);
+    min-width: 0;
+  }
+
+  :root[data-design="modern"] #panel-overview .money .reckoning.ledger .fig:nth-child(1) {
+    box-shadow: inset 0 2.5px 0 0 var(--paid);
+  }
+
+  :root[data-design="modern"] #panel-overview .money .reckoning.ledger .fig:nth-child(2) {
+    box-shadow: inset 0 2.5px 0 0 var(--owed);
+  }
+
+  :root[data-design="modern"] #panel-overview .money .reckoning.ledger .fig:nth-child(3),
+  :root[data-design="modern"] #panel-overview .money .reckoning.ledger .fig:nth-child(4) {
+    box-shadow: inset 0 2.5px 0 0 var(--committed);
+  }
+
+  :root[data-design="modern"] #panel-overview .money .reckoning.ledger .fig-label {
+    font-size: 11.5px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.045em;
+    color: var(--ink-2);
+    line-height: 1.2;
+  }
+
+  :root[data-design="modern"] #panel-overview .money .reckoning.ledger .fig-num {
+    font-family: var(--font-display);
+    font-size: clamp(21px, 2.1vw, 27px);
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -0.015em;
+    font-variant-numeric: tabular-nums;
+    text-align: left;
+    margin-top: 6px;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  :root[data-design="modern"] #panel-overview .money .reckoning.ledger .fig-sub {
+    font-size: 12px;
+    color: var(--ink-2);
+    margin-top: 4px;
+    line-height: 1.35;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  :root[data-design="modern"] #panel-overview .money .reckoning.ledger .fig-sub.over {
+    color: var(--alarm);
+    font-weight: 600;
+  }
+
+  :root[data-design="modern"] #panel-overview #mPaidEur {
+    display: block;
+    font-size: 11.5px;
+    color: var(--ink-3);
+    margin-top: 2px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Gauges (both Money and To do) */
+  :root[data-design="modern"] #panel-overview .gauge {
+    padding: 12px 0;
+    border-bottom: 1px solid var(--rule);
+    align-items: center;
+  }
+
+  :root[data-design="modern"] #panel-overview .money .gauge:last-of-type,
+  :root[data-design="modern"] #panel-overview .todo .gauge:last-of-type {
+    border-bottom: 0;
+    padding-bottom: 2px;
+  }
+
+  :root[data-design="modern"] #panel-overview .todo .gauge {
+    padding-top: 2px;
+  }
+
+  :root[data-design="modern"] #panel-overview .gauge-label {
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--ink);
+  }
+
+  :root[data-design="modern"] #panel-overview .gauge-fig {
+    font-family: var(--font-display);
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
+  }
+
+  :root[data-design="modern"] #panel-overview .gauge-fig.warn {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 9px;
+    border-radius: var(--radius-pill);
+    background: var(--alarm-soft);
+    color: var(--alarm);
+    font-size: 15px;
+  }
+
+  :root[data-design="modern"] #panel-overview .money .gauge-track,
+  :root[data-design="modern"] #panel-overview .todo .gauge-track {
+    display: block;
+    height: 7px;
+    margin-top: 8px;
+    border-radius: var(--radius-pill);
+    background: var(--surface-2);
+    box-shadow: inset 0 0 0 1px var(--rule);
+    overflow: hidden;
+  }
+
+  :root[data-design="modern"] #panel-overview .gauge-fill {
+    border-radius: var(--radius-pill);
+  }
+
+  :root[data-design="modern"] #panel-overview #taskBarFill {
+    color: var(--paid);
+  }
+
+  :root[data-design="modern"] #panel-overview .gauge-fill.over {
+    color: var(--alarm);
+  }
+
+  :root[data-design="modern"] #panel-overview .gauge-sub {
+    font-size: 12px;
+    color: var(--ink-2);
+    margin-top: 6px;
+  }
+
+  /* Compact read-only Sponsor share summary inside Money card */
+  :root[data-design="modern"] #panel-overview .v2-sponsor-mini {
+    display: block;
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--rule);
+  }
+
+  :root[data-design="modern"] #panel-overview .v2-sponsor-mini-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+
+  :root[data-design="modern"] #panel-overview .v2-sponsor-mini-title {
+    font-size: 11.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--ink-2);
+  }
+
+  :root[data-design="modern"] #panel-overview .v2-sponsor-mini-link {
+    appearance: none;
+    border: 0;
+    background: none;
+    padding: 3px 8px;
+    margin: -3px -8px -3px 0;
+    border-radius: var(--radius-sm);
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--committed);
+    cursor: pointer;
+    transition: background-color 0.14s ease, color 0.14s ease;
+  }
+
+  :root[data-design="modern"] #panel-overview .v2-sponsor-mini-link:hover {
+    background: var(--committed-soft);
+  }
+
+  :root[data-design="modern"] #panel-overview .v2-sponsor-mini-link::after {
+    content: " \2192";
+    font-size: 11.5px;
+  }
+
+  :root[data-design="modern"] #panel-overview .v2-sponsor-mini-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  :root[data-design="modern"] #panel-overview .v2-sponsor-mini-row {
+    appearance: none;
+    width: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(56px, 92px) 3.2em minmax(4.8em, auto);
+    align-items: center;
+    column-gap: 10px;
+    padding: 7px 9px;
+    margin: 0;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+    color: var(--ink);
+    font: inherit;
+    font-size: 13px;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.14s ease, border-color 0.14s ease;
+  }
+
+  :root[data-design="modern"] #panel-overview .v2-sponsor-mini-row:hover,
+  :root[data-design="modern"] #panel-overview .v2-sponsor-mini-row:focus-visible {
+    background: var(--surface-hover);
+    border-color: var(--rule-mid);
+  }
+
+  :root[data-design="modern"] #panel-overview .v2-sponsor-mini-row.is-unassigned {
+    background: transparent;
+    border-color: var(--rule);
+    color: var(--ink-2);
+  }
+
+  :root[data-design="modern"] #panel-overview .v2-sponsor-mini-row.is-unassigned:hover,
+  :root[data-design="modern"] #panel-overview .v2-sponsor-mini-row.is-unassigned:focus-visible {
+    background: var(--surface-hover);
+    border-color: var(--rule-mid);
+    color: var(--ink);
+  }
+
+  :root[data-design="modern"] #panel-overview .v2-sp-code {
+    min-width: 0;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    unicode-bidi: plaintext;
+  }
+
+  :root[data-design="modern"] #panel-overview .v2-sp-bar {
+    display: block;
+    height: 6px;
+    border-radius: var(--radius-pill);
+    background: var(--tint);
+    overflow: hidden;
+  }
+
+  :root[data-design="modern"] #panel-overview .v2-sp-fill {
+    display: block;
+    height: 100%;
+    border-radius: var(--radius-pill);
+    background: var(--committed);
+    transition: width 0.24s ease;
+  }
+
+  :root[data-design="modern"] #panel-overview .v2-sp-fill.unassigned {
+    background: var(--rule-mid);
+  }
+
+  :root[data-design="modern"] #panel-overview .v2-sp-pct {
+    font-size: 12px;
+    color: var(--ink-2);
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  :root[data-design="modern"] #panel-overview .v2-sp-amt {
+    font-weight: 600;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  /* ------------------------------------------------------------------------
+     4. Up Next Rows & Quick-Done Action
+     ------------------------------------------------------------------------ */
+  :root[data-design="modern"] #upNextList li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 10px;
+    margin: 0 -10px;
+    border-bottom: 1px solid var(--rule);
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    transition: background-color 0.14s ease;
+  }
+
+  :root[data-design="modern"] #upNextList li:hover {
+    background: var(--surface-hover);
+  }
+
+  :root[data-design="modern"] #upNextList li:last-child {
+    border-bottom: 0;
+  }
+
+  :root[data-design="modern"] #upNextList li > :first-child {
+    flex: 1 1 0;
+    min-width: 0;
+    font-weight: 500;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+  }
+
+  :root[data-design="modern"] #upNextList .who {
+    flex: 0 1 auto;
+    min-width: 0;
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 9px;
+    border-radius: var(--radius-pill);
+    background: var(--surface-2);
+    border: 1px solid var(--rule);
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ink-2);
+    line-height: 1.35;
+  }
+
+  :root[data-design="modern"] #upNextList .who:empty,
+  :root[data-design="modern"] #upNextList .due:empty {
+    display: none;
+  }
+
+  :root[data-design="modern"] #upNextList .due {
+    flex: 0 0 auto;
+    font-size: 12.5px;
+    color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  :root[data-design="modern"] #upNextList .due.late {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 9px;
+    border-radius: var(--radius-pill);
+    background: var(--alarm-soft);
+    color: var(--alarm);
+    font-weight: 600;
+    line-height: 1.35;
+  }
+
+  :root[data-design="modern"] #upNextList .v2-quick-done {
+    flex: 0 0 auto;
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 1px solid var(--rule-mid);
+    border-radius: var(--radius-pill);
+    background: var(--surface);
+    color: var(--ink-2);
+    cursor: pointer;
+    transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+  }
+
+  :root[data-design="modern"] #upNextList .v2-quick-done:hover,
+  :root[data-design="modern"] #upNextList .v2-quick-done:focus-visible {
+    background: var(--paid-soft);
+    border-color: var(--paid);
+    color: var(--paid);
+  }
+
+  :root[data-design="modern"] body.is-archived #upNextList .v2-quick-done,
+  :root[data-design="modern"] body.role-viewer #upNextList .v2-quick-done {
+    display: none;
+  }
+
+  /* ------------------------------------------------------------------------
+     5. Watch List Notes
+     ------------------------------------------------------------------------ */
+  :root[data-design="modern"] #watchList .flag {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 8px 8px 8px 12px;
+    margin-bottom: 10px;
+    background: var(--surface-2);
+    border: 1px solid var(--rule);
+    border-left: 3px solid var(--lamp);
+    border-radius: var(--radius-md);
+    transition: background-color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+  }
+
+  :root[data-design="modern"] #watchList .flag:last-child {
+    margin-bottom: 0;
+  }
+
+  :root[data-design="modern"] #watchList .flag:focus-within {
+    background: var(--surface);
+    border-color: var(--rule-mid);
+    border-left-color: var(--lamp);
+    box-shadow: 0 0 0 2px var(--lamp-soft);
+  }
+
+  :root[data-design="modern"] #watchList .flag textarea {
+    border-color: transparent;
+    background: transparent;
+    padding: 4px 6px;
+    font-size: 14px;
+    line-height: 1.45;
+    resize: vertical;
+  }
+
+  :root[data-design="modern"] #watchList .flag textarea:hover,
+  :root[data-design="modern"] #watchList .flag textarea:focus {
+    border-color: transparent;
+    background: transparent;
+  }
+
+  :root[data-design="modern"] #watchList .flag textarea:focus-visible {
+    outline: none;
+  }
+
+  :root[data-design="modern"] #watchList .flag .del-btn {
+    flex: 0 0 auto;
+    border-radius: var(--radius-sm);
+    padding: 5px 8px;
+    transition: opacity 0.14s ease, background-color 0.14s ease, color 0.14s ease;
+  }
+
+  :root[data-design="modern"] #watchList .flag .del-btn:hover,
+  :root[data-design="modern"] #watchList .flag .del-btn:focus-visible {
+    background: var(--alarm-soft);
+    color: var(--alarm);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    :root[data-design="modern"] #watchList .flag .del-btn {
+      opacity: 0;
+    }
+
+    :root[data-design="modern"] #watchList .flag:hover .del-btn,
+    :root[data-design="modern"] #watchList .flag:focus-within .del-btn,
+    :root[data-design="modern"] #watchList .flag .del-btn:focus-visible {
+      opacity: 1;
+    }
+  }
+
+  :root[data-design="modern"] body.is-archived #watchList .flag:focus-within,
+  :root[data-design="modern"] body.role-viewer #watchList .flag:focus-within {
+    background: var(--surface-2);
+    border-color: var(--rule);
+    border-left-color: var(--lamp);
+    box-shadow: none;
+  }
+
+  /* ------------------------------------------------------------------------
+     6. First-Run Steps & Final Reckoning (Settlement)
+     ------------------------------------------------------------------------ */
+  :root[data-design="modern"] .first-run h2,
+  :root[data-design="modern"] .first-run-out h2 {
+    font-size: clamp(22px, 2.5vw, 27px);
+    letter-spacing: -0.02em;
+    margin: 0 0 10px;
+  }
+
+  :root[data-design="modern"] .first-run > p,
+  :root[data-design="modern"] .first-run-out > p {
+    margin: 0 0 22px;
+    color: var(--ink-2);
+    max-width: 62ch;
+  }
+
+  :root[data-design="modern"] .first-run .start-steps {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    border-top: 0;
+    margin: 0;
+    padding: 0;
+  }
+
+  :root[data-design="modern"] .first-run .start-steps li {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 7px;
+    padding: 18px 18px 16px;
+    background: var(--surface-2);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius-md);
+  }
+
+  :root[data-design="modern"] .first-run .start-steps li::before {
+    content: counter(step);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: var(--radius-pill);
+    background: var(--committed-soft);
+    color: var(--committed);
+    font-family: var(--font-display);
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1;
+    margin-bottom: 2px;
+  }
+
+  :root[data-design="modern"] .first-run .step-title {
+    font-family: var(--font-display);
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.25;
+  }
+
+  :root[data-design="modern"] .first-run .step-note {
+    font-size: 13px;
+    color: var(--ink-2);
+    line-height: 1.45;
+    flex: 1 1 auto;
+  }
+
+  :root[data-design="modern"] .first-run .start-steps button {
+    margin-top: 10px;
+    width: 100%;
+    text-align: center;
+    background: var(--surface);
+    border-style: solid;
+    border-color: var(--rule-mid);
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  :root[data-design="modern"] .first-run .start-steps button:hover {
+    border-color: var(--committed);
+    color: var(--committed);
+    background: var(--surface);
+  }
+
+  /* Final reckoning (settlement) ledger rows */
+  :root[data-design="modern"] #panel-overview .settlement {
+    margin-bottom: 20px;
+  }
+
+  :root[data-design="modern"] #panel-overview .settlement .split-list {
+    max-width: none;
+    border-top: 1px solid var(--rule-mid);
+    margin-top: 4px;
+  }
+
+  :root[data-design="modern"] #panel-overview .settlement .split-list li {
+    padding: 12px 10px;
+    margin: 0 -10px;
+    border-bottom: 1px solid var(--rule);
+    border-radius: var(--radius-sm);
+    column-gap: 14px;
+    row-gap: 6px;
+    align-items: center;
+    transition: background-color 0.14s ease;
+  }
+
+  :root[data-design="modern"] #panel-overview .settlement .split-list li:hover {
+    background: var(--surface-hover);
+  }
+
+  :root[data-design="modern"] #panel-overview .settlement .split-list li:last-child {
+    border-bottom: 0;
+  }
+
+  :root[data-design="modern"] #panel-overview .settlement .split-list li > :first-child {
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  :root[data-design="modern"] #panel-overview .settlement .split-list .amt {
+    font-family: var(--font-display);
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  :root[data-design="modern"] #panel-overview .settlement .split-list .pct {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: auto;
+    min-width: 3.4em;
+    padding: 2px 8px;
+    border-radius: var(--radius-pill);
+    background: var(--surface-2);
+    border: 1px solid var(--rule);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-2);
+  }
+
+  :root[data-design="modern"] #panel-overview .settlement .split-list .settle-sub {
+    gap: 4px 16px;
+    font-size: 12.5px;
+  }
+
+  :root[data-design="modern"] #panel-overview .settlement .split-list .settle-paid {
+    color: var(--paid);
+    font-weight: 500;
+  }
+
+  :root[data-design="modern"] #panel-overview .settlement .split-list .settle-open.owing {
+    color: var(--owed);
+    font-weight: 600;
+  }
+
+  /* ------------------------------------------------------------------------
+     7. Tablet & Mobile Responsive Rules (Zero overflow at 390px / 375px)
+     ------------------------------------------------------------------------ */
+  @media (max-width: 860px) {
+    :root[data-design="modern"] #panel-overview .overview-cols {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: 16px;
+    }
+  }
+
+  @media (max-width: 720px) {
+    :root[data-design="modern"] .masthead .runup {
+      margin-top: 14px;
+      padding-top: 14px;
+    }
+
+    :root[data-design="modern"] #panel-overview .todo {
+      gap: 14px;
+    }
+
+    :root[data-design="modern"] #panel-overview .money .reckoning.ledger {
+      gap: 8px;
+    }
+
+    :root[data-design="modern"] #panel-overview .money .reckoning.ledger .fig {
+      padding: 10px 11px 11px;
+    }
+
+    :root[data-design="modern"] #panel-overview .money .reckoning.ledger .fig-num {
+      font-size: 21px;
+    }
+
+    :root[data-design="modern"] #panel-overview .v2-sponsor-mini-row {
+      grid-template-columns: minmax(0, 1fr) minmax(40px, 64px) 2.8em minmax(4.4em, auto);
+      column-gap: 8px;
+      min-height: 44px;
+      padding: 8px 9px;
+    }
+
+    :root[data-design="modern"] #panel-overview .v2-sponsor-mini-link {
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      margin: -8px -8px -8px 0;
+    }
+
+    :root[data-design="modern"] #upNextList li {
+      flex-wrap: wrap;
+      gap: 6px 8px;
+      padding: 10px 6px;
+      margin: 0 -6px;
+    }
+
+    :root[data-design="modern"] #upNextList li > :first-child {
+      flex: 1 1 100%;
+    }
+
+    :root[data-design="modern"] #upNextList li:has(.who:empty):has(.due:empty) > :first-child {
+      flex: 1 1 0;
+    }
+
+    :root[data-design="modern"] #upNextList .who {
+      white-space: normal;
+      max-width: 100%;
+      overflow-wrap: anywhere;
+    }
+
+    :root[data-design="modern"] #upNextList .v2-quick-done {
+      margin-left: auto;
+      min-width: 44px;
+      min-height: 44px;
+      width: 44px;
+      height: 44px;
+    }
+
+    :root[data-design="modern"] .first-run .start-steps {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 10px;
+    }
+
+    :root[data-design="modern"] .first-run .start-steps li {
+      padding: 14px;
+    }
+
+    :root[data-design="modern"] .first-run .start-steps button {
+      min-height: 44px;
+    }
+  }
+
+  @media (pointer: coarse), (max-width: 720px) {
+    :root[data-design="modern"] #watchList .flag textarea {
+      font-size: 16px;
+    }
+
+    :root[data-design="modern"] #watchList .flag .del-btn {
+      opacity: 1;
+      min-width: 44px;
+      min-height: 44px;
+    }
+
+    :root[data-design="modern"] #upNextList .v2-quick-done {
+      min-width: 44px;
+      min-height: 44px;
+      width: 44px;
+      height: 44px;
+    }
+
+    :root[data-design="modern"] #panel-overview .v2-sponsor-mini-row {
+      min-height: 44px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :root[data-design="modern"] .masthead .runup-mark,
+    :root[data-design="modern"] #panel-overview .v2-sp-fill,
+    :root[data-design="modern"] #panel-overview .v2-sponsor-mini-row,
+    :root[data-design="modern"] #panel-overview .v2-sponsor-mini-link,
+    :root[data-design="modern"] #upNextList li,
+    :root[data-design="modern"] #upNextList .v2-quick-done,
+    :root[data-design="modern"] #watchList .flag,
+    :root[data-design="modern"] #watchList .flag .del-btn,
+    :root[data-design="modern"] #panel-overview .settlement .split-list li {
+      transition: none;
+    }
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Forced-colors / Windows High Contrast preservation for Modern Overview
+   -------------------------------------------------------------------------- */
+@media (forced-colors: active) {
+  :root[data-design="modern"] .masthead .runup-line,
+  :root[data-design="modern"] .masthead .runup-tick,
+  :root[data-design="modern"] .masthead .runup-leader,
+  :root[data-design="modern"] .masthead .runup-mark:hover .runup-leader,
+  :root[data-design="modern"] .masthead .runup-mark:focus-visible .runup-leader,
+  :root[data-design="modern"] .masthead .runup-mark[aria-expanded="true"] .runup-leader {
+    background: CanvasText;
+  }
+
+  :root[data-design="modern"] .masthead .runup-mark,
+  :root[data-design="modern"] .masthead .runup-mark.next,
+  :root[data-design="modern"] .masthead .runup-mark:not(.late):hover,
+  :root[data-design="modern"] .masthead .runup-mark:not(.late):focus-visible,
+  :root[data-design="modern"] .masthead .runup-mark:not(.late)[aria-expanded="true"] {
+    forced-color-adjust: none;
+    background: ButtonText;
+    color: Canvas;
+  }
+
+  :root[data-design="modern"] .masthead .runup-mark .runup-label {
+    forced-color-adjust: auto;
+  }
+
+  :root[data-design="modern"] .masthead .runup-mark.late {
+    forced-color-adjust: auto;
+    background: none;
+    border-color: CanvasText;
+  }
+
+  :root[data-design="modern"] .masthead .runup-today {
+    background: Highlight;
+    box-shadow: none;
+  }
+
+  :root[data-design="modern"] .masthead .runup-day {
+    background: Canvas;
+    border-color: CanvasText;
+  }
+
+  :root[data-design="modern"] .masthead .runup-from.late,
+  :root[data-design="modern"] #upNextList .due.late,
+  :root[data-design="modern"] #panel-overview .gauge-fig.warn {
+    border: 1px solid CanvasText;
+    background: Canvas;
+    color: CanvasText;
+  }
+
+  :root[data-design="modern"] #panel-overview .money .moneybar,
+  :root[data-design="modern"] #panel-overview .money .gauge-track,
+  :root[data-design="modern"] #panel-overview .todo .gauge-track,
+  :root[data-design="modern"] #panel-overview .v2-sp-bar {
+    border: 1px solid CanvasText;
+    box-shadow: none;
+    background: Canvas;
+  }
+
+  :root[data-design="modern"] #panel-overview .money .moneybar-paid,
+  :root[data-design="modern"] #panel-overview .gauge-fill,
+  :root[data-design="modern"] #panel-overview .gauge-fill.over,
+  :root[data-design="modern"] #panel-overview #taskBarFill,
+  :root[data-design="modern"] #panel-overview .v2-sp-fill {
+    background: Highlight;
+  }
+
+  :root[data-design="modern"] #panel-overview .money .moneybar-owed,
+  :root[data-design="modern"] #panel-overview .money .moneybar-ceiling,
+  :root[data-design="modern"] #panel-overview .money .moneybar-ceiling.over,
+  :root[data-design="modern"] #panel-overview .v2-sp-fill.unassigned {
+    background: CanvasText;
+  }
+
+  :root[data-design="modern"] #watchList .flag {
+    border: 1px solid CanvasText;
+    border-left: 3px solid CanvasText;
+  }
+
+  :root[data-design="modern"] #watchList .flag:focus-within {
+    outline: 2px solid Highlight;
+    box-shadow: none;
+  }
+
+  :root[data-design="modern"] #upNextList .v2-quick-done {
+    border: 1px solid ButtonText;
+    background: ButtonFace;
+    color: ButtonText;
+  }
+
+  :root[data-design="modern"] #upNextList .v2-quick-done:hover,
+  :root[data-design="modern"] #upNextList .v2-quick-done:focus-visible {
+    forced-color-adjust: none;
+    background: Highlight;
+    border-color: Highlight;
+    color: HighlightText;
+  }
+
+  :root[data-design="modern"] #panel-overview .v2-sponsor-mini-row {
+    border: 1px solid ButtonText;
+  }
+
+  :root[data-design="modern"] .first-run .start-steps li::before {
+    border: 1px solid CanvasText;
+  }
+}
