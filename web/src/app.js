@@ -41,6 +41,26 @@
   paintTheme(readTheme());
 
   /* ------------------------------------------------------------------
+   * DESIGN SWITCH (Modern default, Classic opt-in)
+   * ------------------------------------------------------------------
+   * Mirrors THEME above: a device-local visual preference, never written into
+   * the shared plan. "modern" is the default and is stored by storing nothing
+   * (removing the key), so localStorage keeps only its documented keys unless
+   * the reader explicitly switches back to "classic".
+   * ------------------------------------------------------------------ */
+  var DESIGN_KEY = 'soiree.design';
+  var DESIGNS = ['modern', 'classic'];
+
+  function readDesign() {
+    try { return localStorage.getItem(DESIGN_KEY) === 'classic' ? 'classic' : 'modern'; } catch (e) { return 'modern'; }
+  }
+  function paintDesign(mode) {
+    var m = mode === 'classic' ? 'classic' : 'modern';
+    document.documentElement.setAttribute('data-design', m);
+  }
+  paintDesign(readDesign());
+
+  /* ------------------------------------------------------------------
    * CONFIGURATION
    * ------------------------------------------------------------------
    * Injected by the server from SOIREE_* environment variables. Read from a
@@ -390,6 +410,32 @@
       'th.system': 'System',
       'th.light': 'Light',
       'th.dark': 'Dark',
+      'ds.title': 'Design',
+      'ds.modern': 'New',
+      'ds.classic': 'Classic',
+      'v2.overdue': '{n} overdue',
+      'v2.daystogo': '{n}d to go',
+      'v2.all': 'All',
+      'v2.unpaid': 'Unpaid',
+      'v2.partial': 'Partial',
+      'v2.paid': 'Paid',
+      'v2.open': 'Open',
+      'v2.overdueonly': 'Overdue',
+      'v2.grouped': 'Group by status',
+      'v2.flat': 'Plan order',
+      'v2.clear': 'Clear filters',
+      'v2.markdone': 'Mark done',
+      'v2.settings': 'Plan settings',
+      'v2.sponsors': 'Sponsor',
+      'v2.owners': 'Owner',
+      'v2.status': 'Status',
+      'v2.view': 'View',
+      'v2.hidedone': 'Hide done',
+      'v2.showdone': 'Show done ({n})',
+      'v2.dayslate': '{n}d late',
+      'v2.today': 'Today',
+      'v2.indays': 'in {n}d',
+      'v2.more': 'More actions',
       'n.offer': 'Want a reminder here when a deadline is near? One notification on this device, listing what is coming up.',
       'n.on': 'Turn on',
       'n.later': 'Not now',
@@ -575,6 +621,32 @@
       'th.system': 'Systeem',
       'th.light': 'Licht',
       'th.dark': 'Donker',
+      'ds.title': 'Ontwerp',
+      'ds.modern': 'Nieuw',
+      'ds.classic': 'Klassiek',
+      'v2.overdue': '{n} te laat',
+      'v2.daystogo': 'nog {n}d',
+      'v2.all': 'Alles',
+      'v2.unpaid': 'Onbetaald',
+      'v2.partial': 'Deels betaald',
+      'v2.paid': 'Betaald',
+      'v2.open': 'Open',
+      'v2.overdueonly': 'Te laat',
+      'v2.grouped': 'Groepeer op status',
+      'v2.flat': 'Volgorde van plan',
+      'v2.clear': 'Filters wissen',
+      'v2.markdone': 'Afronden',
+      'v2.settings': 'Planinstellingen',
+      'v2.sponsors': 'Sponsor',
+      'v2.owners': 'Eigenaar',
+      'v2.status': 'Status',
+      'v2.view': 'Weergave',
+      'v2.hidedone': 'Afgerond verbergen',
+      'v2.showdone': 'Toon afgerond ({n})',
+      'v2.dayslate': '{n}d te laat',
+      'v2.today': 'Vandaag',
+      'v2.indays': 'over {n}d',
+      'v2.more': 'Meer acties',
       'n.offer': 'Hier een seintje krijgen als een deadline nadert? Eén melding op dit apparaat, met wat eraan komt.',
       'n.on': 'Aanzetten',
       'n.later': 'Nu niet',
@@ -759,6 +831,32 @@
       'th.system': 'Sistem',
       'th.light': 'Terang',
       'th.dark': 'Gelap',
+      'ds.title': 'Tampilan',
+      'ds.modern': 'Baru',
+      'ds.classic': 'Klasik',
+      'v2.overdue': '{n} terlambat',
+      'v2.daystogo': '{n} hari lagi',
+      'v2.all': 'Semua',
+      'v2.unpaid': 'Belum bayar',
+      'v2.partial': 'Sebagian',
+      'v2.paid': 'Lunas',
+      'v2.open': 'Terbuka',
+      'v2.overdueonly': 'Terlambat',
+      'v2.grouped': 'Kelompokkan status',
+      'v2.flat': 'Urutan rencana',
+      'v2.clear': 'Hapus filter',
+      'v2.markdone': 'Selesai',
+      'v2.settings': 'Pengaturan rencana',
+      'v2.sponsors': 'Sponsor',
+      'v2.owners': 'Penanggung jawab',
+      'v2.status': 'Status',
+      'v2.view': 'Tampilan',
+      'v2.hidedone': 'Sembunyikan selesai',
+      'v2.showdone': 'Tampilkan selesai ({n})',
+      'v2.dayslate': 'terlambat {n}h',
+      'v2.today': 'Hari ini',
+      'v2.indays': '{n}h lagi',
+      'v2.more': 'Aksi lain',
       'n.offer': 'Mau diingatkan di sini kalau tenggat sudah dekat? Satu notifikasi di perangkat ini, berisi apa yang akan datang.',
       'n.on': 'Nyalakan',
       'n.later': 'Nanti saja',
@@ -3450,8 +3548,10 @@
       p.classList.remove('active');
     });
     document.getElementById('panel-' + btn.dataset.tab).classList.add('active');
+    document.body.setAttribute('data-active-tab', btn.dataset.tab);
     if (focus) btn.focus();
     fitBudgetText();
+    document.dispatchEvent(new CustomEvent('soiree:tab', { detail: { tab: btn.dataset.tab } }));
   }
 
   Array.prototype.forEach.call(tabBtns, function (btn, i) {
@@ -4061,6 +4161,12 @@
     setText('mForecastSub', t('pr.quoted', { a: Number(state.inflationPct) || 0 }));
     setText('mPaid', fmtCur(m.paid));
     setText('mPaidSub', m.total ? t('pr.ofcommitted', { a: Math.round((m.settled / m.total) * 100) }) : '');
+    var paidEurEl = document.getElementById('mPaidEur');
+    if (paidEurEl) {
+      var paidSec = fmtSecondary(m.paid);
+      paidEurEl.textContent = paidSec;
+      paidEurEl.hidden = !paidSec;
+    }
     setText('mOutstanding', fmtCur(m.owing));
     setText('mOutstandingEur', fmtSecondary(m.owing));
     // Only when there is one. It is the difference between the four figures
@@ -4126,6 +4232,7 @@
     emptyNote.style.display = upcoming.length ? 'none' : 'block';
     upcoming.forEach(function (t3) {
       var li = document.createElement('li');
+      li.dataset.taskId = t3.id || '';
       li.appendChild(cell('span', '', t3.name || t('un.untitled')));
       li.appendChild(cell('span', 'who', t3.owner || ''));
       var dueCell = cell('span', 'due', t3.due || '');
@@ -4145,7 +4252,46 @@
     });
     // A task added, finished or given a date moves a mark on the run-up.
     renderRunUp(daysLeft());
+    syncContextBar();
     syncEmptyState();
+    emitV2Rendered('overview');
+  }
+
+  function syncContextBar() {
+    var titleEl = document.getElementById('v2CtxTitle');
+    var nameEl = document.getElementById('eventName');
+    if (titleEl && nameEl) titleEl.textContent = nameEl.textContent;
+
+    var daysEl = document.getElementById('v2CtxDays');
+    if (daysEl) {
+      var d = daysLeft();
+      if (d !== null && d >= 0 && !isArchived()) {
+        daysEl.textContent = t('v2.daystogo', { n: d });
+        daysEl.hidden = false;
+      } else {
+        daysEl.hidden = true;
+      }
+    }
+
+    var overdueEl = document.getElementById('v2CtxOverdue');
+    if (overdueEl) {
+      var today = todayISO();
+      var overdueCount = state.tasks.filter(function (tk) {
+        return tk.status !== 'done' && tk.due && String(tk.due) < today;
+      }).length;
+      if (overdueCount > 0) {
+        overdueEl.textContent = t('v2.overdue', { n: overdueCount });
+        overdueEl.hidden = false;
+      } else {
+        overdueEl.hidden = true;
+      }
+    }
+  }
+
+  function emitV2Rendered(section) {
+    document.dispatchEvent(new CustomEvent('soiree:rendered', {
+      detail: { section: section, design: readDesign(), lang: LANG }
+    }));
   }
 
   // Small helper for the two-and-three column list rows, which exist so the
@@ -4349,8 +4495,13 @@
     // Rust means outstanding, so it only appears while something is.
     var owingEls = [document.getElementById('sumOwing'), document.getElementById('sumOwingAlt')];
     owingEls.forEach(function (el) { if (el) el.classList.toggle('owing', m.owing > 0); });
+    var headroomEl = document.getElementById('sumHeadroom');
+    if (headroomEl) {
+      headroomEl.classList.toggle('over', m.ceiling > 0 && Math.round(m.ceiling - m.forecast) < 0);
+    }
     renderSplit();
     renderSettlement();
+    emitV2Rendered('budget-totals');
   }
 
   // ---------- Sponsors ----------
@@ -5843,6 +5994,7 @@
     }
     shown.forEach(function (item, at) {
       var tr = document.createElement('tr');
+      tr.dataset.itemId = item.id || '';
 
       /* `nameKey` is the column's heading, on the field rather than above it.
        * A cell is named by the <th> above it only while the table is read as a
@@ -5995,6 +6147,7 @@
     relock();
     syncEmptyState();
     fitBudgetText();
+    emitV2Rendered('budget');
   }
 
   function label(td, key) { td.setAttribute('data-label', t(key)); }
@@ -6125,14 +6278,17 @@
       if (currentFilter !== 'all' && task.status !== currentFilter) return;
       shown++;
       var tr = document.createElement('tr');
+      tr.dataset.taskId = task.id || '';
 
       var tdName = document.createElement('td');
       var nameInput = document.createElement('input');
       nameInput.type = 'text';
       nameInput.setAttribute('aria-label', t('k.task'));
       nameInput.value = task.name;
+      nameInput.title = task.name || '';
       nameInput.addEventListener('input', function () {
         task.name = nameInput.value;
+        nameInput.title = nameInput.value;
         save();
       });
       tdName.appendChild(nameInput);
@@ -6225,6 +6381,7 @@
     }
     relock();
     syncEmptyState();
+    emitV2Rendered('tasks');
   }
 
   document.getElementById('addTaskRow').addEventListener('click', function () {
@@ -6527,6 +6684,59 @@
     tools.insertBefore(group, document.getElementById('dataMsg'));
   })();
 
+  /* ---------- The design switcher (New default, Classic opt-in) ----------
+   * Placed after the theme switcher so existing selectors targeting the first
+   * .filter-pills group inside .data-tools stay bound to Theme. Switching
+   * writes localStorage only when deviating from the default ("modern"). */
+  (function designControl() {
+    var tools = document.querySelector('.data-tools');
+    if (!tools) return;
+
+    var group = document.createElement('div');
+    group.id = 'designSwitch';
+    group.className = 'filter-pills design-switch';
+    group.setAttribute('role', 'group');
+    group.setAttribute('aria-label', t('ds.title'));
+
+    var btns = DESIGNS.map(function (mode) {
+      var b = document.createElement('button');
+      b.className = 'pill';
+      b.type = 'button';
+      b.setAttribute('data-design-choice', mode);
+      b.textContent = t('ds.' + mode);
+      b.addEventListener('click', function () { choose(mode); });
+      group.appendChild(b);
+      return b;
+    });
+
+    function mark(mode) {
+      DESIGNS.forEach(function (m, i) {
+        var on = m === mode;
+        btns[i].classList.toggle('active', on);
+        btns[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+    }
+
+    function choose(mode) {
+      var next = mode === 'classic' ? 'classic' : 'modern';
+      try {
+        if (next === 'modern') localStorage.removeItem(DESIGN_KEY);
+        else localStorage.setItem(DESIGN_KEY, next);
+      } catch (e) { /* storage unavailable; the choice still applies here */ }
+      paintDesign(next);
+      mark(next);
+      document.dispatchEvent(new CustomEvent('soiree:design', { detail: { design: next } }));
+      fitBudgetText();
+    }
+
+    mark(readDesign());
+    languageHooks.push(function () {
+      group.setAttribute('aria-label', t('ds.title'));
+      DESIGNS.forEach(function (mode, i) { btns[i].textContent = t('ds.' + mode); });
+    });
+    tools.insertBefore(group, document.getElementById('dataMsg'));
+  })();
+
   /* ---------- The language switcher ----------
    * In place, never by reloading. A page that has a base behind it now comes
    * back from a reload with its unsent edits intact, but a page that has never
@@ -6816,6 +7026,52 @@
 
   window.soiree = window.soiree || {};
   window.soiree.push = { state: pushState, enable: pushEnable, disable: pushDisable, why: pushWhy };
+  window.soiree.v2 = {
+    t: t,
+    getLang: function () { return LANG; },
+    getDesign: readDesign,
+    getState: function () { return state; },
+    getTotals: totals,
+    getSponsors: function () { return state.sponsors || []; },
+    sponsorCode: sponsorCode,
+    sponsorLabel: sponsorLabel,
+    sponsorAmounts: sponsorAmounts,
+    lineTotalMinor: lineTotalMinor,
+    toMinor: toMinor,
+    toMajor: toMajor,
+    fmtCur: fmtCur,
+    fmtSecondary: fmtSecondary,
+    fmtShort: fmtShort,
+    todayISO: todayISO,
+    daysLeft: daysLeft,
+    isEditingLocked: function () { return !!editingLocked; },
+    isArchived: isArchived,
+    setTaskDone: function (taskId) {
+      if (editingLocked) return false;
+      for (var i = 0; i < state.tasks.length; i++) {
+        if (state.tasks[i].id === taskId) {
+          state.tasks[i].status = 'done';
+          save();
+          renderTasksTable();
+          renderOverview();
+          return true;
+        }
+      }
+      return false;
+    },
+    setBudgetSearch: function (q) {
+      var el = document.getElementById('budgetSearch');
+      if (!el) return;
+      el.value = q || '';
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    },
+    openTab: function (tabName) {
+      var btn = document.getElementById('tab-' + tabName);
+      if (btn) selectTab(btn, false);
+    },
+    setTaskFilter: setFilter,
+    onLanguage: function (fn) { languageHooks.push(fn); }
+  };
 
   var pushAsked = false;
 
@@ -6870,6 +7126,7 @@
   }
 
   // ---------- Init ----------
+  document.body.setAttribute('data-active-tab', 'overview');
   applyStrings();
   renderCountdown();
   initColGrips();

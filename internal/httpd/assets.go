@@ -175,23 +175,35 @@ func BuildAssets(srcFS fs.FS) (*Assets, error) {
 		a.buildAsset(path.Base(name), body)
 	}
 
-	// 2. Stylesheet, with its font reference rewritten to the hashed URL.
-	css, err := fs.ReadFile(srcFS, "styles.css")
-	if err != nil {
-		return nil, fmt.Errorf("read styles.css: %w", err)
+	// 2. Stylesheets, with font references rewritten to the hashed URL.
+	stylesheets := []string{
+		"styles.css",
+		"design-v2-base.css",
+		"design-v2-overview.css",
+		"design-v2-budget.css",
+		"design-v2-tasks.css",
 	}
-	css = bytes.ReplaceAll(css,
-		[]byte("bricolage-display.woff2"),
-		[]byte(path.Base(a.URL("bricolage-display.woff2"))),
-	)
-	a.buildAsset("styles.css", css)
+	fontName := []byte(path.Base(a.URL("bricolage-display.woff2")))
+	for _, name := range stylesheets {
+		css, err := fs.ReadFile(srcFS, name)
+		if err != nil {
+			return nil, fmt.Errorf("read %s: %w", name, err)
+		}
+		css = bytes.ReplaceAll(css, []byte("bricolage-display.woff2"), fontName)
+		a.buildAsset(name, css)
+	}
 
-	// 3. Scripts. Two of them, hashed and served the same way: the planner, and
-	// the accounts surface that shares its page. Separate files because they
-	// are separate things — a deployment with no database has no accounts at
-	// all, and auth.js is then a script that finds a 404 and draws nothing,
-	// rather than a branch inside the planner.
-	for _, name := range []string{"app.js", "auth.js"} {
+	// 3. Scripts. Hashed and served the same way: the planner, the accounts
+	// surface, and the progressive UI enhancement modules for the modern
+	// design mode.
+	scripts := []string{
+		"app.js",
+		"auth.js",
+		"ui-v2-overview.js",
+		"ui-v2-budget.js",
+		"ui-v2-tasks.js",
+	}
+	for _, name := range scripts {
 		js, err := fs.ReadFile(srcFS, name)
 		if err != nil {
 			return nil, fmt.Errorf("read %s: %w", name, err)

@@ -2,7 +2,7 @@
 <!-- lang is corrected by app.js as soon as the interface language is resolved.
      English here is the honest default: it is what this markup is written in,
      and what the page falls back to when no language matches. -->
-<html lang="en">
+<html lang="en" data-design="modern">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -14,6 +14,10 @@
 <meta name="theme-color" content="#1D1633" media="(prefers-color-scheme: dark)">
 <link rel="preload" href="{{ .Asset "bricolage-display.woff2" }}" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{{ .Asset "styles.css" }}">
+<link rel="stylesheet" href="{{ .Asset "design-v2-base.css" }}">
+<link rel="stylesheet" href="{{ .Asset "design-v2-overview.css" }}">
+<link rel="stylesheet" href="{{ .Asset "design-v2-budget.css" }}">
+<link rel="stylesheet" href="{{ .Asset "design-v2-tasks.css" }}">
 <link rel="manifest" href="{{ .Asset "manifest.webmanifest" }}">
 <!--
   Runtime configuration, injected by the server from environment variables.
@@ -136,6 +140,16 @@
     <button class="ghost-btn" type="button" id="reopenPlanner"></button>
   </section>
 
+  <!-- Compact context strip shown only in modern design on Budget & Tasks
+       tabs, so tables start above the fold without losing event awareness. -->
+  <div class="v2-context-bar v2-only" id="v2ContextBar" aria-hidden="true">
+    <span class="v2-ctx-title" id="v2CtxTitle">{{ .EventName }}</span>
+    <span class="v2-ctx-meta">
+      <span class="v2-ctx-chip" id="v2CtxDays" hidden></span>
+      <span class="v2-ctx-chip v2-ctx-overdue" id="v2CtxOverdue" hidden></span>
+    </span>
+  </div>
+
   <nav class="tabs" role="tablist" aria-label="Planner sections" data-i18n-aria="nav.sections">
     <button class="tab-btn active" type="button" role="tab" id="tab-overview"
             aria-controls="panel-overview" aria-selected="true" data-tab="overview"
@@ -221,6 +235,7 @@
             <span class="fig-label" data-i18n="f.paid">Paid</span>
             <span class="fig-num paid" id="mPaid">–</span>
             <span class="fig-sub" id="mPaidSub">–</span>
+            <span class="fig-sub v2-only" id="mPaidEur" hidden></span>
           </div>
           <div class="fig">
             <span class="fig-label" data-i18n="f.outstanding">Outstanding</span>
@@ -685,5 +700,8 @@
      and the configuration above is a data block rather than an executable
      one for exactly that reason. -->
 <script src="{{ .Asset "auth.js" }}" defer></script>
+<script src="{{ .Asset "ui-v2-overview.js" }}" defer></script>
+<script src="{{ .Asset "ui-v2-budget.js" }}" defer></script>
+<script src="{{ .Asset "ui-v2-tasks.js" }}" defer></script>
 </body>
 </html>
