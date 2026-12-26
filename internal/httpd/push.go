@@ -14,13 +14,15 @@ package httpd
 // POST here would be an open invitation to fill the table.
 
 import (
-	"net"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"strings"
 
 	"github.com/Yornik/soiree/internal/store"
 )
+
+var cgnatPrefix = netip.MustParsePrefix("100.64.0.0/10")
 
 const (
 	// maxEndpointLen bounds the URL. Real ones are a couple of hundred
@@ -183,18 +185,14 @@ func checkEndpoint(raw string) (endpoint, problem string) {
 // isInsideTheNetwork reports whether a host names the machine this runs on or
 // something only its neighbours can reach.
 //
-// Written addresses only, and deliberately: resolving a name would answer for
-// the moment the subscription was stored rather than the moment the digest
-// posts, and would also refuse every endpoint whenever this process cannot
-// reach a resolver, which is a subscription lost for a reason nobody could
-// read. So this closes the direct forms — the ones a browser never produces —
-// and it is a fence rather than a wall: a name someone points at a private
-// address still passes, and internal/push follows redirects, so a public host
-// can still send the sender somewhere else. A push service reached over the
-// public internet is what this leaves.
+// Written addresses only at subscribe time: resolving a name here would answer
+// for the moment the subscription was stored rather than the moment the digest
+// posts, and would also refuse every endpoint during a DNS blip. At send time,
+// internal/push additionally blocks non-public resolved IPs in Dialer.Control
+// (closing DNS rebinding) and refuses HTTP redirects.
 //
 // Hostname() rather than Host, so that a port or IPv6 brackets cannot carry an
-// address past the check, and ParseIP folds ::ffff:10.0.0.5 onto 10.0.0.5 for
+// address past the check, and Unmap folds ::ffff:10.0.0.5 onto 10.0.0.5 for
 // the same reason.
 func isInsideTheNetwork(host string) bool {
 	// Trailing dot: the same name, fully qualified.
@@ -202,11 +200,13 @@ func isInsideTheNetwork(host string) bool {
 	if host == "localhost" || strings.HasSuffix(host, ".localhost") {
 		return true
 	}
-	ip := net.ParseIP(host)
-	if ip == nil {
+	addr, err := netip.ParseAddr(host)
+	if err != nil {
 		return false
 	}
-	return ip.IsLoopback() || ip.IsPrivate() || ip.IsUnspecified() ||
-		ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() ||
-		ip.IsInterfaceLocalMulticast()
+	addr = addr.Unmap()
+	return addr.IsLoopback() || addr.IsPrivate() || addr.IsUnspecified() ||
+		addr.IsLinkLocalUnicast() || addr.IsLinkLocalMulticast() ||
+		addr.IsInterfaceLocalMulticast() || addr.IsMulticast() ||
+		cgnatPrefix.Contains(addr)
 }

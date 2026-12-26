@@ -329,6 +329,9 @@ func (a *Auth) Sweep(ctx context.Context) {
 			if _, err := a.store.DeleteExpiredPasswordTokens(ctx, tokenRetention); err != nil {
 				a.log.Error("could not sweep password tokens", "err", err)
 			}
+			if _, err := a.store.DeleteExpiredPasskeyChallenges(ctx); err != nil {
+				a.log.Error("could not sweep passkey challenges", "err", err)
+			}
 		}
 	}
 }

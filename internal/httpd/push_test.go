@@ -298,6 +298,8 @@ func TestAnEndpointInsideTheNetworkIsRefused(t *testing.T) {
 		// The same private address, written as IPv6.
 		"https://[::ffff:10.0.0.5]/send/abc",
 		"https://169.254.169.254/latest/meta-data/",
+		"https://100.64.0.1/send/abc",
+		"https://[::ffff:100.100.100.100]/send/abc",
 		"https://[fd00::1]/send/abc",
 		"https://[fe80::1]/send/abc",
 		"https://0.0.0.0/send/abc",

@@ -264,6 +264,9 @@
       'pk.e.slow': 'That took too long. Try adding it again.',
       'pk.e.verify': 'That registration could not be verified. Try again.',
       'pk.e.setup': 'Your device did not complete the setup. Try again.',
+      'pk.e.reauth': 'Enter your current password, or sign in again, to add a passkey.',
+      'pk.e.badpw': 'Current password is incorrect.',
+      'pk.reauth.label': 'Current password',
       'pk.e.nologin': 'That passkey did not sign you in. Try your password instead.',
       'pk.e.signin': 'Your device did not complete the sign-in. Try again.',
       'pk.e.blocked': 'This browser refused to show the passkey prompt. Tap the button once more; if it keeps happening, use your password.',
@@ -482,6 +485,9 @@
       'pk.e.slow': 'Dat duurde te lang. Probeer hem opnieuw toe te voegen.',
       'pk.e.verify': 'Die registratie kon niet worden gecontroleerd. Probeer het opnieuw.',
       'pk.e.setup': 'Je apparaat heeft de installatie niet afgerond. Probeer het opnieuw.',
+      'pk.e.reauth': 'Vul je huidige wachtwoord in, of meld je opnieuw aan, om een passkey toe te voegen.',
+      'pk.e.badpw': 'Het huidige wachtwoord klopt niet.',
+      'pk.reauth.label': 'Huidig wachtwoord',
       'pk.e.nologin': 'Met die passkey ben je niet aangemeld. Probeer je wachtwoord.',
       'pk.e.signin': 'Je apparaat heeft het aanmelden niet afgerond. Probeer het opnieuw.',
       'pk.e.blocked': 'Deze browser weigerde het passkey-venster te tonen. Tik nog een keer op de knop; blijft het gebeuren, gebruik dan je wachtwoord.',
@@ -700,6 +706,9 @@
       'pk.e.slow': 'Terlalu lama. Coba tambahkan lagi.',
       'pk.e.verify': 'Pendaftaran itu tidak bisa diverifikasi. Coba lagi.',
       'pk.e.setup': 'Perangkatmu tidak menyelesaikan pengaturan. Coba lagi.',
+      'pk.e.reauth': 'Masukkan kata sandi saat ini, atau masuk lagi, untuk menambah kunci sandi.',
+      'pk.e.badpw': 'Kata sandi saat ini salah.',
+      'pk.reauth.label': 'Kata sandi saat ini',
       'pk.e.nologin': 'Kunci sandi itu tidak berhasil memasukkanmu. Coba pakai kata sandi.',
       'pk.e.signin': 'Perangkatmu tidak menyelesaikan proses masuk. Coba lagi.',
       'pk.e.blocked': 'Browser ini menolak menampilkan permintaan kunci sandi. Ketuk tombolnya sekali lagi; kalau terus terjadi, pakai kata sandi.',
@@ -2394,6 +2403,10 @@
     renderAccountLanguage();
     renderPasswordChange();
     show(byId('passkeySection'), PASSKEYS_OFFERED);
+    var pkPw = byId('passkeyCurrentPassword');
+    var pkPwWrap = byId('passkeyPasswordWrap');
+    if (pkPw) pkPw.value = '';
+    if (pkPwWrap) pkPwWrap.hidden = true;
     say(byId('passkeyMsg'), '');
     if (PASSKEYS_OFFERED) loadPasskeys();
     registerCeremony.warm();
@@ -2979,7 +2992,10 @@
     var msg = byId('passkeyMsg');
     var add = byId('passkeyAdd');
     var labelField = byId('passkeyLabel');
+    var pwWrap = byId('passkeyPasswordWrap');
+    var pwField = byId('passkeyCurrentPassword');
     var label = (labelField.value || '').trim();
+    var currentPassword = pwField ? pwField.value : '';
 
     add.disabled = true;
     say(msg, t('pk.follow'));
@@ -2989,22 +3005,32 @@
       var focused = document.hasFocus();
       return asked(function () { return navigator.credentials.create({ publicKey: options }); })
         .then(function (cred) {
-          return request('POST', '/auth/passkeys/register/finish', {
+          var body = {
             label: label,
             credential: registrationJSON(cred)
-          });
+          };
+          if (currentPassword) body.currentPassword = currentPassword;
+          return request('POST', '/auth/passkeys/register/finish', body);
         })
         .then(function (fin) {
           add.disabled = false;
           registerCeremony.renew();
           if (fin.status === 201 && fin.body) {
             labelField.value = '';
+            if (pwField) pwField.value = '';
+            if (pwWrap) pwWrap.hidden = true;
             passkeys.push(fin.body);
             drawPasskeys();
             say(msg, t('pk.ok'));
             return;
           }
-          say(msg, problem(fin, {}), true);
+          if (fin.status === 403 && fin.body && fin.body.error === 'reauth_required') {
+            if (pwWrap) pwWrap.hidden = false;
+            if (pwField) pwField.focus();
+            say(msg, t('pk.e.reauth'), true);
+            return;
+          }
+          say(msg, problem(fin, { invalid_credentials: t('pk.e.badpw') }), true);
         }, function (err) {
           add.disabled = false;
           registerCeremony.renew();

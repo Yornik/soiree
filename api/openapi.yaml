@@ -565,8 +565,22 @@ paths:
           application/json:
             schema:
               type: object
-              description: The credential from the browser.
-              additionalProperties: true
+              required: [credential]
+              properties:
+                label:
+                  type: string
+                  maxLength: 64
+                  description: Optional name for this device.
+                credential:
+                  type: object
+                  description: The credential from the browser.
+                  additionalProperties: true
+                currentPassword:
+                  type: string
+                  format: password
+                  description: |
+                    Required when the session is older than 15 minutes. A fresh
+                    sign-in (password or passkey) may omit it.
       responses:
         '201':
           description: The passkey is registered.
@@ -578,12 +592,22 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: |
+            The session is older than 15 minutes and `currentPassword` was
+            omitted (`reauth_required`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
         '409':
           description: The passkey is registered already (`passkey_exists`).
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
 
   /auth/passkeys/login/begin:
     post:
@@ -2622,6 +2646,7 @@ components:
             - link_failed
             - too_many_passkeys
             - passkey_exists
+            - reauth_required
         message:
           type: string
           description: |

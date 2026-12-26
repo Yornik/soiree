@@ -46,6 +46,7 @@ import (
 	"github.com/go-webauthn/webauthn/webauthn"
 	"github.com/google/uuid"
 
+	"github.com/Yornik/soiree/internal/auth"
 	"github.com/Yornik/soiree/internal/config"
 	"github.com/Yornik/soiree/internal/store"
 )
@@ -68,6 +69,13 @@ const (
 	// needs a session, so this is not a public write — it is here so a bug in a
 	// client cannot turn a retry loop into an unbounded table.
 	maxPasskeysPerUser = 20
+
+	// passkeyReauthWindow is how long after signing in a session may register
+	// a new passkey without re-confirming the current password. Short enough
+	// that a browser left open from yesterday cannot mint a persistent
+	// credential, and long enough that a fresh sign-in (including passkey-only
+	// logins) can add a second device right away.
+	passkeyReauthWindow = 15 * time.Minute
 )
 
 // passkeys is the WebAuthn surface's own state: an configured Relying Party,
@@ -326,8 +334,9 @@ func (a *Auth) handlePasskeyRegisterBegin(w http.ResponseWriter, r *http.Request
 // produced, and so the browser's own `credential.toJSON()` can be dropped
 // straight in without being reshaped.
 type passkeyRegisterRequest struct {
-	Label      string          `json:"label"`
-	Credential json.RawMessage `json:"credential"`
+	Label           string          `json:"label"`
+	Credential      json.RawMessage `json:"credential"`
+	CurrentPassword string          `json:"currentPassword,omitempty"`
 }
 
 func (a *Auth) handlePasskeyRegisterFinish(w http.ResponseWriter, r *http.Request) {
@@ -344,6 +353,13 @@ func (a *Auth) handlePasskeyRegisterFinish(w http.ResponseWriter, r *http.Reques
 	if len(req.Credential) == 0 {
 		writeError(w, http.StatusBadRequest, "invalid_passkey",
 			"send the credential from navigator.credentials.create() as the `credential` member")
+		return
+	}
+
+	// Registering a passkey creates a credential that survives password
+	// changes. Require either a recently minted session or a verified current
+	// password so a stale unlocked browser cannot add a credential silently.
+	if !a.confirmPasskeyReauth(w, r, user, req.CurrentPassword) {
 		return
 	}
 
@@ -435,6 +451,47 @@ func (a *Auth) handlePasskeyRegisterFinish(w http.ResponseWriter, r *http.Reques
 }
 
 // --- logging in with a passkey ----------------------------------------------
+
+// confirmPasskeyReauth ensures the caller either signed in within
+// passkeyReauthWindow or confirmed their current password. On failure it writes
+// the HTTP error response and returns false.
+func (a *Auth) confirmPasskeyReauth(w http.ResponseWriter, r *http.Request, user store.User, currentPassword string) bool {
+	if sess, ok := SessionFrom(r.Context()); ok && a.now().Sub(sess.CreatedAt) <= passkeyReauthWindow {
+		return true
+	}
+	if currentPassword == "" {
+		a.logPasskeyRefusal("passkey registration refused", "reauth-required", nil, "user", user.ID)
+		writeError(w, http.StatusForbidden, "reauth_required",
+			"confirm your current password or sign in again to add a passkey")
+		return false
+	}
+	if len(currentPassword) > maxPasswordLen {
+		a.logPasskeyRefusal("passkey registration refused", "reauth-password", nil, "user", user.ID)
+		writeError(w, http.StatusUnauthorized, "invalid_credentials", "")
+		return false
+	}
+	ip := clientIP(r, a.trustProxy)
+	if !a.loginIP.allow(ip) || !a.loginAcct.allow(acctKey(ip, user.Email)) || !a.loginAcctAll.allow(user.Email) {
+		tooManyRequests(w)
+		return false
+	}
+
+	hash := auth.DummyHash()
+	if user.PasswordHash != nil {
+		hash = *user.PasswordHash
+	}
+	verified, _, verifyErr := a.params.Verify(hash, currentPassword)
+	if verifyErr != nil {
+		a.log.Error("stored password hash is unreadable", "user", user.ID, "err", verifyErr)
+		verified = false
+	}
+	if !verified {
+		a.logPasskeyRefusal("passkey registration refused", "reauth-password", nil, "user", user.ID)
+		writeError(w, http.StatusUnauthorized, "invalid_credentials", "")
+		return false
+	}
+	return true
+}
 
 // passkeyLoginBeginRequest is accepted and deliberately not acted upon.
 //

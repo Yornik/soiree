@@ -129,6 +129,11 @@ func (f *fixture) endpoints(t *testing.T) []string {
 	return out
 }
 
+func testPusher(t *testing.T) *push.Sender {
+	t.Helper()
+	return push.NewWithClient(vapid(t), &http.Client{Timeout: 5 * time.Second})
+}
+
 func contains(haystack []string, needle string) bool {
 	for _, h := range haystack {
 		if h == needle {
@@ -158,7 +163,7 @@ func TestAGoneSubscriptionIsPrunedAndATransientFailureIsNot(t *testing.T) {
 	}
 
 	sender := &fakeSender{}
-	if err := f.service(t, sender).WithPush(push.New(vapid(t))).RunOnce(t.Context()); err != nil {
+	if err := f.service(t, sender).WithPush(testPusher(t)).RunOnce(t.Context()); err != nil {
 		t.Fatalf("run: %v", err)
 	}
 
@@ -203,7 +208,7 @@ func TestAFailingPushServiceDoesNotFailTheDigest(t *testing.T) {
 	f.seedDevice(t, ada, svc.answer("ada-phone", http.StatusServiceUnavailable))
 
 	sender := &fakeSender{}
-	if err := f.service(t, sender).WithPush(push.New(vapid(t))).RunOnce(t.Context()); err != nil {
+	if err := f.service(t, sender).WithPush(testPusher(t)).RunOnce(t.Context()); err != nil {
 		t.Fatalf("a push service returning 503 failed the whole digest: %v", err)
 	}
 	if sender.count() != 2 {
@@ -230,7 +235,7 @@ func TestABrokenRelayDoesNotSuppressThePush(t *testing.T) {
 	f.seedDevice(t, ada, svc.answer("ada-phone", http.StatusCreated))
 
 	broken := &fakeSender{err: &mailer.SendError{Err: errors.New("connection refused")}}
-	pusher := push.New(vapid(t))
+	pusher := testPusher(t)
 	if err := f.service(t, broken).WithPush(pusher).RunOnce(t.Context()); err == nil {
 		t.Fatal("expected the failed send to be reported")
 	}
@@ -264,7 +269,7 @@ func TestARefusedSendStillReleasesThePeriodWhenNothingWasPushed(t *testing.T) {
 	f.seedAdmin(t, "ada@example.test")
 
 	broken := &fakeSender{err: &mailer.SendError{Err: errors.New("connection refused")}}
-	if err := f.service(t, broken).WithPush(push.New(vapid(t))).RunOnce(t.Context()); err == nil {
+	if err := f.service(t, broken).WithPush(testPusher(t)).RunOnce(t.Context()); err == nil {
 		t.Fatal("expected the failed send to be reported")
 	}
 	if led := f.ledger(t); len(led) != 0 {
@@ -272,7 +277,7 @@ func TestARefusedSendStillReleasesThePeriodWhenNothingWasPushed(t *testing.T) {
 	}
 
 	working := &fakeSender{}
-	if err := f.service(t, working).WithPush(push.New(vapid(t))).RunOnce(t.Context()); err != nil {
+	if err := f.service(t, working).WithPush(testPusher(t)).RunOnce(t.Context()); err != nil {
 		t.Fatalf("retry: %v", err)
 	}
 	if working.count() != 2 {
@@ -335,7 +340,7 @@ func TestOnlyActiveAdminsAreNotified(t *testing.T) {
 	f.seedDevice(t, viewer, svc.answer("linus-phone", http.StatusCreated))
 	f.seedDevice(t, invited, svc.answer("grace-phone", http.StatusCreated))
 
-	if err := f.service(t, &fakeSender{}).WithPush(push.New(vapid(t))).RunOnce(t.Context()); err != nil {
+	if err := f.service(t, &fakeSender{}).WithPush(testPusher(t)).RunOnce(t.Context()); err != nil {
 		t.Fatalf("run: %v", err)
 	}
 

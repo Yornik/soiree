@@ -24,6 +24,10 @@ type ctxKey int
 
 const (
 	userCtxKey ctxKey = iota
+	// sessionCtxKey holds the live session row alongside the authenticated
+	// user so sensitive actions (such as adding a passkey) can check how
+	// recently the session was minted.
+	sessionCtxKey
 	// lookupFailedCtxKey marks a request whose session could not be looked
 	// up at all, which is a different thing from one that has no session.
 	lookupFailedCtxKey
@@ -37,6 +41,12 @@ const (
 func UserFrom(ctx context.Context) (store.User, bool) {
 	u, ok := ctx.Value(userCtxKey).(store.User)
 	return u, ok
+}
+
+// SessionFrom returns the live session row that authenticated a request.
+func SessionFrom(ctx context.Context) (store.Session, bool) {
+	s, ok := ctx.Value(sessionCtxKey).(store.Session)
+	return s, ok
 }
 
 // Authenticate resolves the session cookie onto an account and puts it in the
@@ -110,7 +120,9 @@ func (a *Auth) Authenticate(next http.Handler) http.Handler {
 			})
 		}
 
-		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), userCtxKey, user)))
+		ctx := context.WithValue(r.Context(), userCtxKey, user)
+		ctx = context.WithValue(ctx, sessionCtxKey, sess)
+		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }
 
