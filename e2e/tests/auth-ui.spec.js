@@ -25,9 +25,9 @@ const { test, expect } = require('@playwright/test');
 const { STORAGE_KEY } = require('./helpers');
 
 // Synthetic throughout. No real person, no real address, no real secret.
-const ADA = { id: 'a0000000-0000-4000-8000-000000000001', email: 'ada@example.test', role: 'admin', status: 'active', createdBy: null, createdAt: '2026-01-04T10:00:00Z', revision: 1, updatedAt: '2026-01-04T10:00:00Z' };
-const GRACE = { id: 'a0000000-0000-4000-8000-000000000002', email: 'grace@example.test', role: 'editor', status: 'active', createdBy: ADA.id, createdAt: '2026-02-11T10:00:00Z', revision: 3, updatedAt: '2026-02-11T10:00:00Z' };
-const LINUS = { id: 'a0000000-0000-4000-8000-000000000003', email: 'linus@example.test', role: 'viewer', status: 'invited', createdBy: ADA.id, createdAt: '2026-03-02T10:00:00Z', revision: 1, updatedAt: '2026-03-02T10:00:00Z' };
+const ADA = { id: 'a0000000-0000-4000-8000-000000000001', email: 'ada@example.test', role: 'admin', status: 'active', language: null, createdBy: null, createdAt: '2026-01-04T10:00:00Z', revision: 1, updatedAt: '2026-01-04T10:00:00Z' };
+const GRACE = { id: 'a0000000-0000-4000-8000-000000000002', email: 'grace@example.test', role: 'editor', status: 'active', language: null, createdBy: ADA.id, createdAt: '2026-02-11T10:00:00Z', revision: 3, updatedAt: '2026-02-11T10:00:00Z' };
+const LINUS = { id: 'a0000000-0000-4000-8000-000000000003', email: 'linus@example.test', role: 'viewer', status: 'invited', language: null, createdBy: ADA.id, createdAt: '2026-03-02T10:00:00Z', revision: 1, updatedAt: '2026-03-02T10:00:00Z' };
 
 // One entry of the shape /activity answers with, so the list has something
 // to draw when the request it is asked for works.
@@ -118,6 +118,15 @@ async function mountAccounts(page, opts = {}) {
       return json(route, 200, state.session);
     }
 
+    if (path === '/auth/me' && req.method() === 'PATCH') {
+      if (body && Object.prototype.hasOwnProperty.call(body, 'language')) {
+        state.session = { ...state.session, language: body.language || null, revision: (state.session.revision || 1) + 1 };
+        const match = user(state.session.id);
+        if (match) Object.assign(match, { language: state.session.language, revision: state.session.revision });
+      }
+      return json(route, 200, state.session);
+    }
+
     if (path === '/auth/passkeys') return json(route, 200, { passkeys: state.passkeys });
 
     if (path === '/activity') {
@@ -139,6 +148,7 @@ async function mountAccounts(page, opts = {}) {
         email: body.email,
         role: body.role,
         status: 'invited',
+        language: body.language || null,
         revision: 1,
       };
       state.users.push(made);
@@ -178,8 +188,16 @@ async function mountAccounts(page, opts = {}) {
           message: 'this account has never set a password; invite it instead',
         });
       }
-      Object.assign(who, body.role ? { role: body.role } : {}, body.status ? { status: body.status } : {});
+      Object.assign(
+        who,
+        body.role ? { role: body.role } : {},
+        body.status ? { status: body.status } : {},
+        Object.prototype.hasOwnProperty.call(body, 'language') ? { language: body.language || null } : {},
+      );
       who.revision += 1;
+      if (state.session && state.session.id === who.id) {
+        state.session = { ...state.session, language: who.language, revision: who.revision };
+      }
       return json(route, 200, who);
     }
     if (one && req.method() === 'DELETE') {
@@ -1012,26 +1030,60 @@ test('the invite form sends the language the admin chose, and nothing when they 
   expect(made.body).toEqual({ email: 'linus@example.test', role: 'editor' });
 });
 
-test('sending a link again takes the language chosen beside it, and choosing saves nothing', async ({ page }) => {
+test('changing a person\'s language saves it to the account and keeps it for links', async ({ page }) => {
   const server = await mountAccounts(page, { session: ADA, users: [ADA, GRACE] });
   await open(page, '/#/admin');
   const row = page.locator('.person', { hasText: GRACE.email });
+  const patches = () => server.calls.filter((c) => c.method === 'PATCH');
   const invites = () => server.calls.filter((c) => c.method === 'POST' && c.path === `/users/${GRACE.id}/invite`);
 
   await row.locator('.person-language').selectOption('id');
-  await row.getByRole('button', { name: 'Send a password link' }).click();
+  await expect.poll(() => patches().length).toBe(1);
+  expect(patches()[0].path).toBe(`/users/${GRACE.id}`);
+  expect(patches()[0].body).toEqual({ revision: GRACE.revision, language: 'id' });
+  await expect(page.locator('.person', { hasText: GRACE.email }).locator('.person-language')).toHaveValue('id');
+
+  // Sending a link passes the chosen language and the saved value stays selected.
+  await page.locator('.person', { hasText: GRACE.email }).getByRole('button', { name: 'Send a password link' }).click();
   await expect.poll(() => invites().length).toBe(1);
   expect(invites()[0].body).toEqual({ language: 'id' });
+  await expect(page.locator('.person', { hasText: GRACE.email }).locator('.person-language')).toHaveValue('id');
 
-  // The choice was about that mail. It is not a setting on the account, so
-  // picking one writes nothing, and the list comes back with none picked.
-  expect(server.calls.filter((c) => c.method === 'PATCH')).toEqual([]);
+  // Clearing back to deployment default sends language: null.
+  await page.click('#adminLinkDismiss');
+  await page.locator('.person', { hasText: GRACE.email }).locator('.person-language').selectOption('');
+  await expect.poll(() => patches().length).toBe(2);
+  expect(patches()[1].body).toEqual({ revision: GRACE.revision + 1, language: null });
   await expect(page.locator('.person', { hasText: GRACE.email }).locator('.person-language')).toHaveValue('');
 
-  await page.click('#adminLinkDismiss');
-  await page.locator('.person', { hasText: GRACE.email }).getByRole('button', { name: 'Send a password link' }).click();
-  await expect.poll(() => invites().length).toBe(2);
-  expect(invites()[1].body).toEqual({});
+  // Admin can also change their own language right from their row.
+  const ownRow = page.locator('.person', { hasText: ADA.email });
+  await ownRow.locator('.person-language').selectOption('en');
+  await expect.poll(() => patches().length).toBe(3);
+  expect(patches()[2].path).toBe(`/users/${ADA.id}`);
+  expect(patches()[2].body).toEqual({ revision: ADA.revision, language: 'en' });
+  await expect(ownRow.locator('.person-language')).toHaveValue('en');
+});
+
+test('any signed-in user can change their own email and reminder language from Your account', async ({ page }) => {
+  const viewer = { ...LINUS, status: 'active', language: 'id' };
+  const server = await mountAccounts(page, { session: viewer, users: [ADA, viewer] });
+  await open(page, '/#/account');
+
+  const sel = page.locator('#accountLanguage');
+  await expect(sel).toHaveValue('id');
+  await sel.selectOption('en');
+  await expect(page.locator('#accountLanguageMsg')).toHaveText('Saved.');
+  const patches = server.calls.filter((c) => c.method === 'PATCH' && c.path === '/auth/me');
+  expect(patches.length).toBe(1);
+  expect(patches[0].body).toEqual({ language: 'en' });
+  await expect(sel).toHaveValue('en');
+
+  // Clearing back to deployment default sends language: null.
+  await sel.selectOption('');
+  await expect.poll(() => server.calls.filter((c) => c.method === 'PATCH' && c.path === '/auth/me').length).toBe(2);
+  expect(server.calls.filter((c) => c.method === 'PATCH' && c.path === '/auth/me')[1].body).toEqual({ language: null });
+  await expect(sel).toHaveValue('');
 });
 
 test('asking for a reset link says which language the screen is being read in', async ({ page }) => {

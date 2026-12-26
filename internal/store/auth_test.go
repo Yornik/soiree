@@ -775,9 +775,9 @@ func TestNotifiableAdmins(t *testing.T) {
 	s := newStore(t)
 	ctx := t.Context()
 
-	mk := func(email string, role store.Role, status store.UserStatus) {
+	mk := func(email string, role store.Role, status store.UserStatus, lang *string) {
 		t.Helper()
-		u, err := s.CreateUser(ctx, store.User{Email: email, Role: role, Status: status})
+		u, err := s.CreateUser(ctx, store.User{Email: email, Role: role, Status: status, Language: lang})
 		if err != nil {
 			t.Fatalf("CreateUser(%s): %v", email, err)
 		}
@@ -786,25 +786,39 @@ func TestNotifiableAdmins(t *testing.T) {
 		}
 	}
 
-	mk("grace@example.test", store.RoleAdmin, store.StatusActive)
-	mk("ada@example.test", store.RoleAdmin, store.StatusActive)
-	mk("linus@example.test", store.RoleAdmin, store.StatusInvited)  // never set a password
-	mk("mary@example.test", store.RoleAdmin, store.StatusDisabled)  // access removed on purpose
-	mk("editor@example.test", store.RoleEditor, store.StatusActive) // not an admin
-	mk("viewer@example.test", store.RoleViewer, store.StatusActive)
+	en := "en"
+	mk("grace@example.test", store.RoleAdmin, store.StatusActive, nil)
+	mk("ada@example.test", store.RoleAdmin, store.StatusActive, &en)
+	mk("linus@example.test", store.RoleAdmin, store.StatusInvited, nil)  // never set a password
+	mk("mary@example.test", store.RoleAdmin, store.StatusDisabled, nil)  // access removed on purpose
+	mk("editor@example.test", store.RoleEditor, store.StatusActive, nil) // not an admin
+	mk("viewer@example.test", store.RoleViewer, store.StatusActive, nil)
 
 	got, err := s.NotifiableAdmins(ctx)
 	if err != nil {
 		t.Fatalf("NotifiableAdmins(): %v", err)
 	}
 
-	want := []string{"ada@example.test", "grace@example.test"} // ordered by lower(email)
+	want := []store.NotifiableAdmin{
+		{Email: "ada@example.test", Language: &en},
+		{Email: "grace@example.test", Language: nil},
+	} // ordered by lower(email)
 	if len(got) != len(want) {
-		t.Fatalf("got %v, want %v", got, want)
+		t.Fatalf("got %+v, want %+v", got, want)
 	}
 	for i := range want {
-		if got[i] != want[i] {
-			t.Fatalf("got %v, want %v (order matters for a stable recipient list)", got, want)
+		if got[i].Email != want[i].Email {
+			t.Fatalf("got %+v, want %+v (order matters for a stable recipient list)", got, want)
+		}
+		gotLang, wantLang := "", ""
+		if got[i].Language != nil {
+			gotLang = *got[i].Language
+		}
+		if want[i].Language != nil {
+			wantLang = *want[i].Language
+		}
+		if gotLang != wantLang {
+			t.Fatalf("admin %s language = %q, want %q", got[i].Email, gotLang, wantLang)
 		}
 	}
 }
@@ -825,5 +839,81 @@ func TestNotifiableAdminsIsEmptyWithoutOne(t *testing.T) {
 	}
 	if len(got) != 0 {
 		t.Fatalf("got %v, want none", got)
+	}
+}
+
+func TestUserLanguageRoundTrip(t *testing.T) {
+	s := newStore(t)
+	ctx := t.Context()
+
+	nl := "nl"
+	en := "en"
+	bad := "fr"
+
+	// CHECK constraint refuses unsupported tags at the database layer.
+	if _, err := s.CreateUser(ctx, store.User{
+		Email: "bad@example.test", Role: store.RoleViewer, Status: store.StatusActive, Language: &bad,
+	}); err == nil {
+		t.Fatal("CreateUser accepted an unsupported language tag")
+	}
+
+	ada, err := s.CreateUser(ctx, store.User{
+		Email: "ada@example.test", Role: store.RoleAdmin, Status: store.StatusActive, Language: &nl,
+	})
+	if err != nil {
+		t.Fatalf("CreateUser: %v", err)
+	}
+	if ada.Language == nil || *ada.Language != "nl" {
+		t.Fatalf("created language = %v, want nl", ada.Language)
+	}
+
+	// SessionByToken must populate User.Language.
+	tok, err := auth.NewToken()
+	if err != nil {
+		t.Fatalf("new token: %v", err)
+	}
+	hash := auth.HashToken(tok)
+	if _, err := s.CreateSession(ctx, store.Session{
+		UserID: ada.ID, TokenHash: hash, ExpiresAt: time.Now().Add(time.Hour),
+	}); err != nil {
+		t.Fatalf("CreateSession: %v", err)
+	}
+	_, sessUser, err := s.SessionByToken(ctx, hash, 24*time.Hour)
+	if err != nil {
+		t.Fatalf("SessionByToken: %v", err)
+	}
+	if sessUser.Language == nil || *sessUser.Language != "nl" {
+		t.Fatalf("SessionByToken language = %v, want nl", sessUser.Language)
+	}
+
+	// SetUserLanguage updates the column and clears back to NULL.
+	updated, err := s.SetUserLanguage(ctx, ada.ID, &en)
+	if err != nil {
+		t.Fatalf("SetUserLanguage(en): %v", err)
+	}
+	if updated.Language == nil || *updated.Language != "en" {
+		t.Fatalf("updated language = %v, want en", updated.Language)
+	}
+
+	// NotifiablePushSubscriptions carries the admin's language.
+	if _, err := s.SavePushSubscription(ctx, store.PushSubscription{
+		UserID: ada.ID, Endpoint: "https://push.example.test/ada", P256dh: "k", Auth: "a",
+	}); err != nil {
+		t.Fatalf("SavePushSubscription: %v", err)
+	}
+	subs, err := s.NotifiablePushSubscriptions(ctx)
+	if err != nil {
+		t.Fatalf("NotifiablePushSubscriptions: %v", err)
+	}
+	if len(subs) != 1 || subs[0].Language == nil || *subs[0].Language != "en" {
+		t.Fatalf("NotifiablePushSubscriptions = %+v, want 1 sub with language en", subs)
+	}
+
+	cleared, err := s.SetUserLanguage(ctx, ada.ID, nil)
+	if err != nil {
+		t.Fatalf("SetUserLanguage(nil): %v", err)
+	}
+	if cleared.Language != nil {
+		t.Fatalf("cleared language = %q, want nil", *cleared.Language)
 	}
 }

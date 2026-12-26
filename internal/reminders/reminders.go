@@ -98,6 +98,13 @@ const (
 	pushTimeout = 30 * time.Second
 )
 
+// pushSender is the subset of *push.Sender this package calls, kept behind an
+// interface so unit tests can inspect the exact rendered notification sent to
+// each subscription without decrypting RFC 8291 payloads.
+type pushSender interface {
+	Send(ctx context.Context, sub push.Subscription, n push.Notification) error
+}
+
 // Service is the scheduler.
 type Service struct {
 	store  *store.Store
@@ -108,7 +115,7 @@ type Service struct {
 	// pusher is the notification channel, nil when this deployment has no
 	// VAPID keys. Nil rather than a flag, so that "there is no push here" is a
 	// state the type system carries rather than one every call site checks.
-	pusher *push.Sender
+	pusher pushSender
 
 	// metrics counts how runs end, and is nil when nothing registered it. The
 	// digest is the one thing here that nobody notices the absence of, so the
@@ -136,7 +143,11 @@ func New(st *store.Store, sender mailer.Sender, cfg Config, log *slog.Logger) *S
 // deployment with no VAPID keys sends the digest by mail alone, which is how
 // every deployment worked before this existed.
 func (s *Service) WithPush(p *push.Sender) *Service {
-	s.pusher = p
+	if p == nil {
+		s.pusher = nil
+	} else {
+		s.pusher = p
+	}
 	return s
 }
 
@@ -306,7 +317,7 @@ func (s *Service) run(ctx context.Context) (outcome, error) {
 		return outcomeNoRecipients, nil
 	}
 
-	msg, err := Render(digest)
+	msgs, err := renderByLanguage(digest, to)
 	if err != nil {
 		return outcomeFailed, err
 	}
@@ -327,7 +338,7 @@ func (s *Service) run(ctx context.Context) (outcome, error) {
 	// returned, so that no failure in the notification path — an error, a
 	// timeout, a push service having a bad minute — can happen before the mail
 	// has been handed over.
-	sent := s.mailEach(ctx, msg, to)
+	sent := s.mailEach(ctx, msgs, to)
 	delivered := s.pushDigest(ctx, digest)
 
 	if sent.err != nil && sent.accepted == 0 {
@@ -392,8 +403,34 @@ type mailResult struct {
 	err       error
 }
 
-// mailEach hands the digest to the relay once per recipient, within a budget
-// the whole loop shares.
+// recipient is one mailbox to send the digest to, paired with the language to
+// render it in.
+type recipient struct {
+	addr string
+	lang string
+}
+
+// renderByLanguage renders the digest at most once per distinct language
+// represented among the recipients.
+func renderByLanguage(base Digest, to []recipient) (map[string]mailer.Message, error) {
+	msgs := make(map[string]mailer.Message)
+	for _, rcpt := range to {
+		if _, ok := msgs[rcpt.lang]; ok {
+			continue
+		}
+		d := base
+		d.Lang = rcpt.lang
+		msg, err := Render(d)
+		if err != nil {
+			return nil, err
+		}
+		msgs[rcpt.lang] = msg
+	}
+	return msgs, nil
+}
+
+// mailEach hands the digest to the relay once per recipient, in that
+// recipient's language, within a budget the whole loop shares.
 //
 // One message each rather than one addressed to everyone. A shared To header
 // shows every recipient who else reads the event's finances, and travels with
@@ -410,7 +447,7 @@ type mailResult struct {
 // a supported way to run this rather than a reason to have the scheduler switch
 // itself off. It reports no failure because the mail channel did everything it
 // could: there was none.
-func (s *Service) mailEach(ctx context.Context, msg mailer.Message, to []string) mailResult {
+func (s *Service) mailEach(ctx context.Context, msgs map[string]mailer.Message, to []recipient) mailResult {
 	var r mailResult
 	if s.sender == nil {
 		return r
@@ -419,9 +456,9 @@ func (s *Service) mailEach(ctx context.Context, msg mailer.Message, to []string)
 	mailCtx, cancel := context.WithTimeout(ctx, mailTimeout)
 	defer cancel()
 
-	for i, addr := range to {
-		one := msg
-		one.To = []string{addr}
+	for i, rcpt := range to {
+		one := msgs[rcpt.lang]
+		one.To = []string{rcpt.addr}
 		if err := s.sender.Send(mailCtx, one); err != nil {
 			r.failed++
 			r.ambiguous = r.ambiguous || mailer.Ambiguous(err)
@@ -483,28 +520,7 @@ func (s *Service) pushDigest(ctx context.Context, d Digest) int {
 		return 0
 	}
 
-	n := RenderPush(d, s.cfg.BaseURL)
-
-	var gone []string
-	delivered := 0
-	for _, sub := range subs {
-		err := s.pusher.Send(pushCtx, push.Subscription{
-			Endpoint: sub.Endpoint,
-			P256dh:   sub.P256dh,
-			Auth:     sub.Auth,
-		}, n)
-		switch {
-		case err == nil:
-			delivered++
-		case errors.Is(err, push.ErrGone):
-			gone = append(gone, sub.Endpoint)
-		default:
-			// The account id, never the endpoint: an endpoint is the
-			// capability to notify that device, and a log file is read by more
-			// people than a database is.
-			s.log.Warn("could not notify a device; keeping the subscription", "user", sub.UserID, "err", err)
-		}
-	}
+	delivered, gone := s.pushEach(pushCtx, d, subs)
 
 	if len(gone) > 0 {
 		// Detached, because this is the cleanup for what just happened and a
@@ -523,6 +539,40 @@ func (s *Service) pushDigest(ctx context.Context, d Digest) int {
 	s.log.Info("deadline digest pushed",
 		"devices", len(subs), "delivered", delivered, "gone", len(gone))
 	return delivered
+}
+
+// pushEach delivers the notification to every subscription in its owner's
+// preferred language (cached per distinct language), returning how many were
+// accepted and which endpoints the push service reported permanently gone.
+func (s *Service) pushEach(ctx context.Context, base Digest, subs []store.NotifiablePushSubscription) (delivered int, gone []string) {
+	notifications := make(map[string]push.Notification)
+	for _, sub := range subs {
+		lang := resolveRecipientLanguage(sub.Language, s.cfg.Language)
+		n, ok := notifications[lang]
+		if !ok {
+			d := base
+			d.Lang = lang
+			n = RenderPush(d, s.cfg.BaseURL)
+			notifications[lang] = n
+		}
+		err := s.pusher.Send(ctx, push.Subscription{
+			Endpoint: sub.Endpoint,
+			P256dh:   sub.P256dh,
+			Auth:     sub.Auth,
+		}, n)
+		switch {
+		case err == nil:
+			delivered++
+		case errors.Is(err, push.ErrGone):
+			gone = append(gone, sub.Endpoint)
+		default:
+			// The account id, never the endpoint: an endpoint is the
+			// capability to notify that device, and a log file is read by more
+			// people than a database is.
+			s.log.Warn("could not notify a device; keeping the subscription", "user", sub.UserID, "err", err)
+		}
+	}
+	return delivered, gone
 }
 
 // Start loads the configuration from the environment and starts the scheduler
@@ -623,25 +673,54 @@ func Start(ctx context.Context, st *store.Store, log *slog.Logger, reg prometheu
 // no accounts at all, and somebody who should read the digest without being
 // given a login to the event's finances.
 //
-// Each of them is sent a message of their own; see mailEach for why, and for
-// why that leaves the ledger's single claim per period exactly as it was.
-func (s *Service) recipients(ctx context.Context) ([]string, error) {
+// Each of them is sent a message of their own, rendered in that admin's stored
+// language or the deployment's default; see mailEach for why, and for why that
+// leaves the ledger's single claim per period exactly as it was.
+func (s *Service) recipients(ctx context.Context) ([]recipient, error) {
 	admins, err := s.store.NotifiableAdmins(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("resolve admin recipients: %w", err)
 	}
+	return mergeRecipients(admins, s.cfg.To, s.cfg.Language), nil
+}
 
-	seen := make(map[string]bool, len(admins)+len(s.cfg.To))
-	out := make([]string, 0, len(admins)+len(s.cfg.To))
-	for _, addr := range append(admins, s.cfg.To...) {
+// resolveRecipientLanguage picks a supported per-account language or falls
+// back to defaultLang (from SOIREE_LOCALE).
+func resolveRecipientLanguage(pref *string, defaultLang string) string {
+	if pref != nil {
+		if l, ok := parseLanguage(*pref); ok {
+			return l
+		}
+	}
+	return defaultLang
+}
+
+// mergeRecipients combines active admins with the static SOIREE_REMINDER_TO
+// list, deduplicating by mailbox address. Admins come first so an admin who is
+// also listed in SOIREE_REMINDER_TO keeps their account's preferred language.
+func mergeRecipients(admins []store.NotifiableAdmin, configured []string, defaultLang string) []recipient {
+	seen := make(map[string]bool, len(admins)+len(configured))
+	out := make([]recipient, 0, len(admins)+len(configured))
+	for _, a := range admins {
+		key := recipientKey(a.Email)
+		if key == "" || seen[key] {
+			continue
+		}
+		seen[key] = true
+		out = append(out, recipient{
+			addr: a.Email,
+			lang: resolveRecipientLanguage(a.Language, defaultLang),
+		})
+	}
+	for _, addr := range configured {
 		key := recipientKey(addr)
 		if key == "" || seen[key] {
 			continue
 		}
 		seen[key] = true
-		out = append(out, addr)
+		out = append(out, recipient{addr: addr, lang: defaultLang})
 	}
-	return out, nil
+	return out
 }
 
 // recipientKey is what makes two spellings of one mailbox one recipient.

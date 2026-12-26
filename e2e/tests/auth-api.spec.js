@@ -606,8 +606,8 @@ test('somebody invited in Dutch is met in Dutch, from the link onwards', async (
   // The language rides in the query string, which is sent to the server and is
   // only a language. The secret is still behind the #, which never is.
   expect(link).toContain(`${AUTH_URL}/?lang=nl#/set-password?token=`);
-  // Chosen for that mail, and kept nowhere: the list has nothing picked.
-  await expect(page.locator('.person', { hasText: invited }).locator('.person-language')).toHaveValue('');
+  // Saved on the account as well: the row shows Dutch selected.
+  await expect(page.locator('.person', { hasText: invited }).locator('.person-language')).toHaveValue('nl');
 
   const theirs = await browser.newContext({ baseURL: AUTH_URL, serviceWorkers: 'block' });
   await isolateFromPlan(theirs);
@@ -631,15 +631,32 @@ test('somebody invited in Dutch is met in Dutch, from the link onwards', async (
     await expect(them.locator('.account-role')).toHaveText('bewerker');
 
     // The link was in Dutch because the admin said so, and the link said so in
-    // its address — which beat this browser's own English. Nothing was pinned:
-    // a later visit with no ?lang= is back to what the browser asks for.
+    // its address — which beat this browser's own English. The interface still
+    // follows the browser on a bare visit, while the account keeps Dutch as
+    // its email/reminder preference on Your account.
     await them.goto('/');
     await expect(them.locator('.account-email')).toHaveText(invited);
     await expect(them.locator('html')).toHaveAttribute('lang', 'en');
     await expect(them.locator('#accountActs')).toContainText('Sign out');
+
+    await them.goto('/#/account');
+    await expect(them.locator('#accountLanguage')).toHaveValue('nl');
+    await them.selectOption('#accountLanguage', 'en');
+    await expect(them.locator('#accountLanguageMsg')).toHaveText('Saved.');
+    await them.reload();
+    await expect(them.locator('#accountLanguage')).toHaveValue('en');
   } finally {
     await theirs.close();
   }
+
+  // Admin can also change their own language on People, and it survives reload.
+  const ownRow = page.locator('.person', { hasText: admin(testInfo).email });
+  await ownRow.locator('.person-language').selectOption('en');
+  await expect(ownRow.locator('.person-language')).toHaveValue('en');
+  await page.reload();
+  await expect(page.locator('.person', { hasText: admin(testInfo).email }).locator('.person-language')).toHaveValue('en');
+  await page.locator('.person', { hasText: admin(testInfo).email }).locator('.person-language').selectOption('');
+  await expect(page.locator('.person', { hasText: admin(testInfo).email }).locator('.person-language')).toHaveValue('');
 });
 
 // The Go suite proves the server refuses a write that says `same-site`. This

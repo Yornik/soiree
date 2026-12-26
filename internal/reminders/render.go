@@ -21,7 +21,8 @@ import (
 // and not the scheduler host's.
 const dayFormat = "Mon 2 Jan 2006"
 
-// Render builds the two bodies of the digest, in the deployment's language.
+// Render builds the two bodies of the digest, in d.Lang (or English when
+// unset).
 //
 // Both say the same thing. The HTML is a table with inline styles and nothing
 // else: no image, no stylesheet, no anchor, nothing that causes the reader's

@@ -53,8 +53,10 @@ func plant(t *testing.T, s *store.Store) people {
 		t.Fatalf("create user: %v", err)
 	}
 	hash := "$argon2id$v=19$m=19456,t=2,p=1$c3ludGhldGlj$bm90YXJlYWxoYXNo"
+	lang := "nl"
 	p.adaUser.PasswordHash = &hash
 	p.adaUser.Status = store.StatusActive
+	p.adaUser.Language = &lang
 	if p.adaUser, err = s.UpdateUser(ctx, p.adaUser); err != nil {
 		t.Fatalf("update user: %v", err)
 	}
@@ -249,6 +251,9 @@ func TestExportSubjectFindsEveryRowThatNamesThem(t *testing.T) {
 	}
 	if !export.User.HasPassword {
 		t.Error("the export does not disclose that a password is held")
+	}
+	if export.User.Language == nil || *export.User.Language != "nl" {
+		t.Errorf("exported language = %v, want nl", export.User.Language)
 	}
 	if len(export.UIPrefs) == 0 {
 		t.Error("ui preferences were not exported")
@@ -629,6 +634,9 @@ func TestErasureRemovesTheIdentifyingFields(t *testing.T) {
 	}
 	if user.PasswordHash != nil {
 		t.Error("the password hash survived the erasure")
+	}
+	if user.Language != nil {
+		t.Errorf("language = %q, want cleared after erasure", *user.Language)
 	}
 	if user.Status != store.StatusDisabled {
 		t.Errorf("status = %q, want %q", user.Status, store.StatusDisabled)

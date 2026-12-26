@@ -46,7 +46,7 @@ func (s *Store) SessionByToken(ctx context.Context, tokenHash []byte, maxLifetim
 	var u User
 	err := s.pool.QueryRow(ctx,
 		`SELECT s.id, s.user_id, s.token_hash, s.created_at, s.last_seen_at, s.expires_at,
-		        u.id, u.email, u.role, u.password_hash, u.status, u.created_by,
+		        u.id, u.email, u.role, u.password_hash, u.status, u.language, u.created_by,
 		        u.created_at, u.revision, u.updated_at
 		   FROM sessions s
 		   JOIN users u ON u.id = s.user_id
@@ -56,7 +56,7 @@ func (s *Store) SessionByToken(ctx context.Context, tokenHash []byte, maxLifetim
 		    AND u.status = 'active'`,
 		tokenHash, maxLifetime.Seconds()).
 		Scan(&sess.ID, &sess.UserID, &sess.TokenHash, &sess.CreatedAt, &sess.LastSeenAt, &sess.ExpiresAt,
-			&u.ID, &u.Email, &u.Role, &u.PasswordHash, &u.Status, &u.CreatedBy,
+			&u.ID, &u.Email, &u.Role, &u.PasswordHash, &u.Status, &u.Language, &u.CreatedBy,
 			&u.CreatedAt, &u.Revision, &u.UpdatedAt)
 	if err != nil {
 		return Session{}, User{}, notFound(err, "sessions")

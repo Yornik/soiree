@@ -561,7 +561,7 @@
     </form>
     <p class="auth-roles" data-i18n-auth="people.roles">A viewer reads the ledger. An editor changes it. An admin
        also decides who has an account.</p>
-    <p class="auth-roles" data-i18n-auth="people.language.hint">The invitation, and the screens it opens, are written in this language.</p>
+    <p class="auth-roles" data-i18n-auth="people.language.hint">The language for emails and deadline reminders sent to this person, and of the screen their invitation opens. The planner itself still follows their browser.</p>
 
     <p class="auth-msg" id="adminMsg" role="status" aria-live="polite"></p>
 
@@ -594,6 +594,17 @@
 
   <!-- YOUR ACCOUNT -->
   <section class="auth-panel" id="panelAccount" hidden>
+    <section class="auth-block" id="languageSection">
+      <h2 data-i18n-auth="acct.lang.title">Email and reminder language</h2>
+      <p class="auth-note-body" data-i18n-auth="acct.lang.body">The language for account emails and deadline reminders sent to you. The planner itself follows your browser or the flags above.</p>
+      <div class="auth-form">
+        <div class="auth-field">
+          <label for="accountLanguage" data-i18n-auth="acct.lang.label">Language</label>
+          <select id="accountLanguage"></select>
+        </div>
+        <p class="auth-msg" id="accountLanguageMsg" role="status" aria-live="polite"></p>
+      </div>
+    </section>
     <!-- The one way to replace a password without a link. It is the only way
          at all on a deployment whose relay is not delivering, which is the
          deployment the bootstrap password exists for. -->

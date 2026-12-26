@@ -88,8 +88,21 @@ func (s *Store) PushSubscriptionsForUser(ctx context.Context, userID uuid.UUID) 
 		  ORDER BY created_at DESC, id`, userID)
 }
 
+// NotifiablePushSubscription is a subscribed device together with its owning
+// admin's preferred language (nil = deployment default).
+type NotifiablePushSubscription struct {
+	ID         uuid.UUID `db:"id"`
+	UserID     uuid.UUID `db:"user_id"`
+	Endpoint   string    `db:"endpoint"`
+	P256dh     string    `db:"p256dh"`
+	Auth       string    `db:"auth"`
+	CreatedAt  time.Time `db:"created_at"`
+	LastSeenAt time.Time `db:"last_seen_at"`
+	Language   *string   `db:"language"`
+}
+
 // NotifiablePushSubscriptions returns every device that should receive the
-// deadline digest.
+// deadline digest, together with each owner's preferred language.
 //
 // The audience is the one NotifiableAdmins already defines — active admins —
 // because push is a second channel for the same digest, not a second digest.
@@ -99,9 +112,9 @@ func (s *Store) PushSubscriptionsForUser(ctx context.Context, userID uuid.UUID) 
 //
 // Resolved per send, like the mail recipients, so demoting somebody takes
 // effect on the next digest without anybody deleting a row.
-func (s *Store) NotifiablePushSubscriptions(ctx context.Context) ([]PushSubscription, error) {
-	return queryAll[PushSubscription](ctx, s.pool, "push_subscriptions",
-		`SELECT p.id, p.user_id, p.endpoint, p.p256dh, p.auth, p.created_at, p.last_seen_at
+func (s *Store) NotifiablePushSubscriptions(ctx context.Context) ([]NotifiablePushSubscription, error) {
+	return queryAll[NotifiablePushSubscription](ctx, s.pool, "push_subscriptions",
+		`SELECT p.id, p.user_id, p.endpoint, p.p256dh, p.auth, p.created_at, p.last_seen_at, u.language
 		   FROM push_subscriptions p
 		   JOIN users u ON u.id = p.user_id
 		  WHERE u.role = 'admin' AND u.status = 'active'

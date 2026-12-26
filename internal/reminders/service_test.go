@@ -606,3 +606,67 @@ func TestStartRunsImmediatelyAndStops(t *testing.T) {
 		t.Errorf("the scheduler sent %d mails on start, want one per recipient", sender.count())
 	}
 }
+
+// Each active admin gets the digest in their stored language; admins with no
+// preference and static SOIREE_REMINDER_TO addresses fall back to the
+// deployment's SOIREE_LOCALE.
+func TestRunOnceRendersDigestPerRecipientLanguage(t *testing.T) {
+	f := newFixture(t)
+	f.cfg.Language = "id"
+	f.seedDeadline(t, "Venue deposit", "Grand Hall", "2030-01-19", 250000, 0, 1)
+
+	if _, err := f.store.CreateUser(t.Context(), store.User{
+		Email: "ada@example.test", Role: store.RoleAdmin, Status: store.StatusActive, Language: strPtr("en"),
+	}); err != nil {
+		t.Fatalf("seed ada: %v", err)
+	}
+	if _, err := f.store.CreateUser(t.Context(), store.User{
+		Email: "grace@example.test", Role: store.RoleAdmin, Status: store.StatusActive, Language: strPtr("nl"),
+	}); err != nil {
+		t.Fatalf("seed grace: %v", err)
+	}
+	if _, err := f.store.CreateUser(t.Context(), store.User{
+		Email: "linus@example.test", Role: store.RoleAdmin, Status: store.StatusActive,
+	}); err != nil {
+		t.Fatalf("seed linus: %v", err)
+	}
+
+	to, err := ParseRecipients("Ada <ada@example.test>, guest@example.test")
+	if err != nil {
+		t.Fatalf("parse recipients: %v", err)
+	}
+	f.cfg.To = to
+
+	sender := &fakeSender{}
+	if err := f.service(t, sender).RunOnce(t.Context()); err != nil {
+		t.Fatalf("run: %v", err)
+	}
+
+	if sender.count() != 4 {
+		t.Fatalf("sent %d mails, want 4 (ada deduplicated)", sender.count())
+	}
+	got := map[string]mailer.Message{}
+	for _, m := range sender.sent {
+		got[m.To[0]] = m
+	}
+	if !strings.Contains(got["ada@example.test"].Text, "Decisions to lock in") {
+		t.Errorf("ada did not receive English:\n%s", got["ada@example.test"].Text)
+	}
+	if !strings.Contains(got["grace@example.test"].Text, "Beslissingen om vast te leggen") {
+		t.Errorf("grace did not receive Dutch:\n%s", got["grace@example.test"].Text)
+	}
+	if !strings.Contains(got["linus@example.test"].Text, "Keputusan yang harus diambil") {
+		t.Errorf("linus did not fall back to Indonesian:\n%s", got["linus@example.test"].Text)
+	}
+	// Static recipient keeps ParseRecipients's angle-bracket form.
+	var guestMsg *mailer.Message
+	for addr, m := range got {
+		if strings.Contains(addr, "guest@example.test") {
+			copy := m
+			guestMsg = &copy
+		}
+	}
+	if guestMsg == nil || !strings.Contains(guestMsg.Text, "Keputusan yang harus diambil") {
+		t.Errorf("guest did not receive Indonesian fallback: %+v", guestMsg)
+	}
+}

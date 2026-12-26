@@ -282,6 +282,9 @@ func (a *Auth) Register(mux *http.ServeMux) {
 
 	// Who am I. Any live session; the browser uses it to decide what to draw.
 	mux.Handle("GET /api/v1/auth/session", a.RequireAuth(http.HandlerFunc(a.handleSession)))
+	// Updating your own account preferences (preferred email and reminder
+	// language). Any live session — admin, editor or viewer.
+	mux.Handle("PATCH /api/v1/auth/me", a.RequireAuth(http.HandlerFunc(a.handleUpdateMe)))
 
 	// Changing your own password. Behind a session rather than a link,
 	// because it is the one way to replace a password on a deployment whose
@@ -340,6 +343,7 @@ type userDTO struct {
 	Email     string     `json:"email"`
 	Role      string     `json:"role"`
 	Status    string     `json:"status"`
+	Language  *string    `json:"language"`
 	CreatedBy *uuid.UUID `json:"createdBy"`
 	CreatedAt time.Time  `json:"createdAt"`
 	Revision  int64      `json:"revision"`
@@ -352,6 +356,7 @@ func toDTO(u store.User) userDTO {
 		Email:     u.Email,
 		Role:      string(u.Role),
 		Status:    string(u.Status),
+		Language:  u.Language,
 		CreatedBy: u.CreatedBy,
 		CreatedAt: u.CreatedAt,
 		Revision:  u.Revision,
@@ -562,6 +567,49 @@ func (a *Auth) handleSession(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, a.session(u))
+}
+
+type updateMeRequest struct {
+	Language optional[string] `json:"language"`
+}
+
+// handleUpdateMe updates the signed-in user's own preferences (currently their
+// preferred language for account mails, reminder digests and push
+// notifications).
+func (a *Auth) handleUpdateMe(w http.ResponseWriter, r *http.Request) {
+	user, ok := UserFrom(r.Context())
+	if !ok {
+		writeError(w, http.StatusUnauthorized, "unauthenticated", "")
+		return
+	}
+
+	var req updateMeRequest
+	if !decodeJSON(w, r, &req) {
+		return
+	}
+	if !req.Language.set {
+		writeJSON(w, http.StatusOK, toDTO(user))
+		return
+	}
+	lang, ok := a.chosenLanguage(w, req.Language.value)
+	if !ok {
+		return
+	}
+
+	ctx := store.WithActor(r.Context(), store.Actor{ID: &user.ID})
+	updated, err := a.store.SetUserLanguage(ctx, user.ID, lang)
+	switch {
+	case errors.Is(err, store.ErrNotFound):
+		clearSessionCookie(w)
+		writeError(w, http.StatusUnauthorized, "unauthenticated", "")
+		return
+	case err != nil:
+		a.log.Error("could not update own language", "user", user.ID, "err", err)
+		writeError(w, http.StatusInternalServerError, "internal", "")
+		return
+	}
+	a.log.Info("account preferences updated", "user", updated.ID)
+	writeJSON(w, http.StatusOK, toDTO(updated))
 }
 
 // --- setting a password -----------------------------------------------------
@@ -867,13 +915,10 @@ func (a *Auth) handleGetUser(w http.ResponseWriter, r *http.Request) {
 type createUserRequest struct {
 	Email string `json:"email"`
 	Role  string `json:"role"`
-	// Language is the language of the invitation, and of nothing else: it is
-	// used to write this one mail and the link inside it, and is not stored.
-	// The admin creating the account is the one person who knows what the
-	// person they are inviting reads; after that first mail, the page follows
-	// the reader's own browser, which is better evidence than anything an
-	// admin typed once. Omitted or null, the mail is in the deployment's
-	// language.
+	// Language is stored as the account's preferred language for account mail,
+	// deadline digests and push notifications, and is also used for the
+	// invitation mail and the link inside it. Omitted, empty or null leaves
+	// the account on the deployment's default language.
 	Language *string `json:"language"`
 	// Deliver is who this one link is for. See chosenDelivery.
 	Deliver string `json:"deliver"`
@@ -932,6 +977,7 @@ func (a *Auth) handleCreateUser(w http.ResponseWriter, r *http.Request) {
 		Email:     email,
 		Role:      role,
 		Status:    store.StatusInvited,
+		Language:  language,
 		CreatedBy: &actor.ID,
 	})
 	if err != nil {
@@ -997,12 +1043,13 @@ type inviteRequest struct {
 	Deliver string `json:"deliver"`
 }
 
-// chosenLanguage reads the language an admin picked for a mail. Nil and true
-// means nothing was picked. A language there is no translation for is refused
-// rather than quietly answered in another one: an admin who asked for Dutch
-// and sent English would not find out.
+// chosenLanguage reads a language chosen on an account or mail request. Nil or
+// empty means "no override" (fall back to the deployment default). A non-empty
+// language there is no translation for is refused rather than quietly answered
+// in another one: an admin who asked for Dutch and sent English would not find
+// out.
 func (a *Auth) chosenLanguage(w http.ResponseWriter, asked *string) (*string, bool) {
-	if asked == nil {
+	if asked == nil || strings.TrimSpace(*asked) == "" {
 		return nil, true
 	}
 	l, ok := parseLanguage(*asked)
@@ -1101,8 +1148,8 @@ func (a *Auth) respondWithInvite(w http.ResponseWriter, r *http.Request, user st
 // sending it, and two links where one was expected is one link nobody can
 // account for.
 //
-// language is whatever whoever asked for the mail said it should be in, or nil.
-// It shapes this mail and this link and is kept nowhere.
+// language is whatever whoever asked for this mail said it should be in, or
+// nil to fall back to the account's stored language and then the deployment's.
 func (a *Auth) issueToken(ctx context.Context, user store.User, purpose store.TokenPurpose, language *string, toAdmin bool) (string, error) {
 	token, err := auth.NewToken()
 	if err != nil {
@@ -1117,9 +1164,10 @@ func (a *Auth) issueToken(ctx context.Context, user store.User, purpose store.To
 		return "", err
 	}
 
-	link := a.setPasswordURL(token, language)
+	effective := resolveLanguage(language, user.Language)
+	link := a.setPasswordURL(token, effective)
 	if a.mailer != nil && !toAdmin {
-		subject, body := inviteMessage(purpose, link, a.mailLanguage(language), a.eventName, a.baseURL)
+		subject, body := inviteMessage(purpose, link, a.mailLanguage(effective), a.eventName, a.baseURL)
 		a.background(func(ctx context.Context) {
 			if err := a.mailer.Send(ctx, user.Email, subject, body); err != nil {
 				// The error, never the message. The body is the link.
@@ -1327,13 +1375,15 @@ func (a *Auth) handleRevokeCredentials(w http.ResponseWriter, r *http.Request) {
 }
 
 type updateUserRequest struct {
-	Revision *int64  `json:"revision"`
-	Role     *string `json:"role"`
-	Status   *string `json:"status"`
-	Email    *string `json:"email"`
+	Revision *int64           `json:"revision"`
+	Role     *string          `json:"role"`
+	Status   *string          `json:"status"`
+	Email    *string          `json:"email"`
+	Language optional[string] `json:"language"`
 }
 
-// handleUpdateUser changes a role, a status or an address.
+// handleUpdateUser changes a role, a status, an address or a preferred
+// language.
 //
 // Carries the same revision check as every other write in this application: if
 // another admin changed this account first, the write is refused and the
@@ -1365,6 +1415,7 @@ func (a *Auth) handleUpdateUser(w http.ResponseWriter, r *http.Request) {
 	// An admin cannot demote or disable themselves. Not paternalism: the only
 	// way to get the role back is another admin, and a deployment with one
 	// admin who has just made themselves a viewer has no way back in at all.
+	// Changing their own language (or address) is allowed.
 	if current.ID == actor.ID && (req.Role != nil || req.Status != nil) {
 		writeError(w, http.StatusBadRequest, "self_change",
 			"change your own role or status from another admin's account, or there may be no way back in")
@@ -1404,7 +1455,15 @@ func (a *Auth) handleUpdateUser(w http.ResponseWriter, r *http.Request) {
 		}
 		next.Email = email
 	}
-	updated, err := a.store.UpdateUser(r.Context(), next)
+	if req.Language.set {
+		lang, ok := a.chosenLanguage(w, req.Language.value)
+		if !ok {
+			return
+		}
+		next.Language = lang
+	}
+	ctx := store.WithActor(r.Context(), store.Actor{ID: &actor.ID})
+	updated, err := a.store.UpdateUser(ctx, next)
 	if err != nil {
 		var stale *store.StaleRevisionError
 		if errors.As(err, &stale) {

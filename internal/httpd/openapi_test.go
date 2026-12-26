@@ -348,6 +348,55 @@ func TestEveryKeyOfThePlanIsDocumented(t *testing.T) {
 	}
 }
 
+func TestEveryKeyOfUserIsDocumented(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("..", "..", "api", "openapi.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc struct {
+		Components struct {
+			Schemas map[string]struct {
+				Required   []string             `yaml:"required"`
+				Properties map[string]yaml.Node `yaml:"properties"`
+			} `yaml:"schemas"`
+		} `yaml:"components"`
+	}
+	if err := yaml.Unmarshal(raw, &doc); err != nil {
+		t.Fatalf("parse the specification: %v", err)
+	}
+	schema := doc.Components.Schemas["User"]
+	if len(schema.Properties) == 0 {
+		t.Fatal("api/openapi.yaml has no User schema, or it has no properties")
+	}
+
+	encoded, err := json.Marshal(toDTO(store.User{}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var onWire map[string]json.RawMessage
+	if err := json.Unmarshal(encoded, &onWire); err != nil {
+		t.Fatal(err)
+	}
+
+	required := map[string]bool{}
+	for _, r := range schema.Required {
+		required[r] = true
+	}
+	for key := range onWire {
+		if _, ok := schema.Properties[key]; !ok {
+			t.Errorf("userDTO carries %q, which User in api/openapi.yaml does not describe", key)
+		}
+		if !required[key] {
+			t.Errorf("userDTO always carries %q, and User does not list it as required", key)
+		}
+	}
+	for key := range schema.Properties {
+		if _, ok := onWire[key]; !ok {
+			t.Errorf("User in api/openapi.yaml describes %q, which userDTO does not carry", key)
+		}
+	}
+}
+
 // The drift test proves a documented route exists. It says nothing about what
 // that route answers, and the first run of this specification against the code
 // turned up two responses that had been described from inference rather than
@@ -463,6 +512,15 @@ func TestTheDocumentedErrorContractHolds(t *testing.T) {
 		{"an account in a language with no translation", "POST", "/api/v1/users",
 			`{"email":"nobody@example.test","role":"viewer","language":"fr"}`, admin,
 			http.StatusBadRequest, "invalid_language"},
+		{"self-service language with no translation", "PATCH", "/api/v1/auth/me",
+			`{"language":"fr"}`, viewer,
+			http.StatusBadRequest, "invalid_language"},
+		{"self-service language by a viewer", "PATCH", "/api/v1/auth/me",
+			`{"language":"nl"}`, viewer,
+			http.StatusOK, ""},
+		{"self-service language without a session", "PATCH", "/api/v1/auth/me",
+			`{"language":"en"}`, nil,
+			http.StatusUnauthorized, "unauthenticated"},
 
 		// A delete carries no body in this API, and the specification once said
 		// this one did. The endpoint travels where a revision does.

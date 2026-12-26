@@ -150,15 +150,17 @@ Creating everybody else is the same screen: an address, a role (`admin`,
 self-service sign-up and no open invitation link; an admin creates each
 account.
 
-The language is a choice about that one mail. *Same as the planner* means
-`SOIREE_LOCALE`. Choosing one — for the Dutch half of a family on a deployment
-set to `id-ID`, say — writes the invitation in it and makes the link open in
-it. It is not stored. After that first screen the planner follows the reader's
-own browser, and there are three flags at the top of every screen for anybody
-it guessed wrong about; their choice is remembered on their device. Sending a
-link again offers the same choice beside the button, and a reset somebody asks
-for themselves is written in the language they were reading the sign-in screen
-in.
+The language is saved on the account and used for account mails, deadline
+digests and push notifications. *Same as the planner* leaves it unset and falls
+back to `SOIREE_LOCALE`. Choosing one — for the Dutch half of a family on a
+deployment set to `id-ID`, say — stores that preference, writes the invitation
+in it and makes the link open in it. Anyone can change their own preference
+later from *Your account*, and admins can also change it on the People screen.
+The planner interface itself still follows the reader's own browser and the
+three flags at the top of every screen; their choice is remembered on their
+device. Sending a link again uses the language selected beside the button, and
+a reset somebody asks for themselves uses the language of the sign-in screen
+(falling back to the account's stored language and then `SOIREE_LOCALE`).
 
 With SMTP configured the link goes to the person it belongs to and nowhere else
 — an admin who never sees it cannot use it — unless an admin asks for it

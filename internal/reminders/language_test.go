@@ -1,11 +1,14 @@
 package reminders
 
 import (
+	"context"
 	"reflect"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/Yornik/soiree/internal/mailer"
+	"github.com/Yornik/soiree/internal/push"
 	"github.com/Yornik/soiree/internal/store"
 )
 
@@ -131,5 +134,121 @@ func TestEveryLanguageHasItsOwnDigest(t *testing.T) {
 				t.Errorf("%s has no %s", lang, w.Type().Field(i).Name)
 			}
 		}
+	}
+}
+
+// recordingPushSender captures notifications without hitting the network, so
+// per-user push language rendering can be tested under -short and with DBs.
+type recordingPushSender struct {
+	mu       sync.Mutex
+	sent     map[string]push.Notification
+	gone     map[string]bool
+	failures map[string]error
+}
+
+func (r *recordingPushSender) Send(_ context.Context, sub push.Subscription, n push.Notification) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.gone[sub.Endpoint] {
+		return push.ErrGone
+	}
+	if err, ok := r.failures[sub.Endpoint]; ok {
+		return err
+	}
+	if r.sent == nil {
+		r.sent = map[string]push.Notification{}
+	}
+	r.sent[sub.Endpoint] = n
+	return nil
+}
+
+func strPtr(s string) *string { return &s }
+
+// Per-recipient digest rendering, deduplication, and fallback to the
+// deployment language, exercised without a database so `go test -short`
+// covers the whole mail and push routing path.
+func TestPerRecipientMailAndPushLanguage(t *testing.T) {
+	base, _ := digestIn(t, "id-ID")
+
+	to := mergeRecipients(
+		[]store.NotifiableAdmin{
+			{Email: "ada@example.test", Language: strPtr("en")},
+			{Email: "grace@example.test", Language: strPtr("nl-NL")},
+			{Email: "linus@example.test", Language: nil},
+		},
+		[]string{"Ada Lovelace <ada@example.test>", "guest@example.test"},
+		"id",
+	)
+
+	if len(to) != 4 {
+		t.Fatalf("merged %d recipients (%+v), want 4 (ada deduplicated)", len(to), to)
+	}
+	wantLang := map[string]string{
+		"ada@example.test":   "en",
+		"grace@example.test": "nl",
+		"linus@example.test": "id",
+		"guest@example.test": "id",
+	}
+	for _, r := range to {
+		if got := wantLang[r.addr]; got != r.lang {
+			t.Errorf("recipient %s lang = %q, want %q", r.addr, r.lang, got)
+		}
+	}
+
+	msgs, err := renderByLanguage(base, to)
+	if err != nil {
+		t.Fatalf("renderByLanguage: %v", err)
+	}
+	// Four recipients across three distinct languages -> three rendered copies.
+	if len(msgs) != 3 {
+		t.Fatalf("rendered %d language variants, want 3", len(msgs))
+	}
+
+	sender := &fakeSender{}
+	svc := New(nil, sender, Config{Language: "id", BaseURL: "https://soiree.example.test"}, nil)
+	res := svc.mailEach(t.Context(), msgs, to)
+	if res.err != nil || res.accepted != 4 || res.failed != 0 {
+		t.Fatalf("mailEach = %+v, want 4 accepted and no error", res)
+	}
+
+	byRecipient := map[string]mailer.Message{}
+	for _, m := range sender.sent {
+		if len(m.To) != 1 {
+			t.Fatalf("message had %v recipients, want 1", m.To)
+		}
+		byRecipient[m.To[0]] = m
+	}
+	if !strings.Contains(byRecipient["ada@example.test"].Text, "Decisions to lock in") {
+		t.Errorf("ada did not get English:\n%s", byRecipient["ada@example.test"].Text)
+	}
+	if !strings.Contains(byRecipient["grace@example.test"].Text, "Beslissingen om vast te leggen") {
+		t.Errorf("grace did not get Dutch:\n%s", byRecipient["grace@example.test"].Text)
+	}
+	for _, addr := range []string{"linus@example.test", "guest@example.test"} {
+		if !strings.Contains(byRecipient[addr].Text, "Keputusan yang harus diambil") {
+			t.Errorf("%s did not fall back to Indonesian:\n%s", addr, byRecipient[addr].Text)
+		}
+	}
+
+	// Push channel renders per subscription owner's language too.
+	pusher := &recordingPushSender{gone: map[string]bool{"https://push.example.test/gone": true}}
+	svc.pusher = pusher
+	delivered, gone := svc.pushEach(t.Context(), base, []store.NotifiablePushSubscription{
+		{Endpoint: "https://push.example.test/ada", Language: strPtr("en")},
+		{Endpoint: "https://push.example.test/grace", Language: strPtr("nl")},
+		{Endpoint: "https://push.example.test/linus", Language: nil},
+		{Endpoint: "https://push.example.test/gone", Language: strPtr("en")},
+	})
+	if delivered != 3 || len(gone) != 1 || gone[0] != "https://push.example.test/gone" {
+		t.Fatalf("pushEach = (%d, %v), want (3, [gone])", delivered, gone)
+	}
+	if !strings.Contains(pusher.sent["https://push.example.test/ada"].Body, "overdue") {
+		t.Errorf("ada push = %+v, want English", pusher.sent["https://push.example.test/ada"])
+	}
+	if !strings.Contains(pusher.sent["https://push.example.test/grace"].Body, "te laat") {
+		t.Errorf("grace push = %+v, want Dutch", pusher.sent["https://push.example.test/grace"])
+	}
+	if !strings.Contains(pusher.sent["https://push.example.test/linus"].Body, "terlambat") {
+		t.Errorf("linus push = %+v, want Indonesian fallback", pusher.sent["https://push.example.test/linus"])
 	}
 }

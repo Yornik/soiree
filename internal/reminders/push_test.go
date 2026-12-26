@@ -382,3 +382,47 @@ func TestTheNotificationSaysTheSameThingAsTheSubject(t *testing.T) {
 		t.Errorf("url with no base URL = %q, want %q", got, "/")
 	}
 }
+
+// Each subscribed device receives the notification in its owner's stored
+// language, falling back to the deployment language when unset.
+func TestPushDigestRendersPerUserLanguage(t *testing.T) {
+	f := newFixture(t)
+	f.cfg.Language = "id"
+	f.cfg.To = nil
+	f.seedDeadline(t, "Venue deposit", "Grand Hall", "2030-01-12", 250000, 0, 1)
+
+	ada, err := f.store.CreateUser(t.Context(), store.User{
+		Email: "ada@example.test", Role: store.RoleAdmin, Status: store.StatusActive, Language: strPtr("en"),
+	})
+	if err != nil {
+		t.Fatalf("seed ada: %v", err)
+	}
+	grace, err := f.store.CreateUser(t.Context(), store.User{
+		Email: "grace@example.test", Role: store.RoleAdmin, Status: store.StatusActive, Language: strPtr("nl"),
+	})
+	if err != nil {
+		t.Fatalf("seed grace: %v", err)
+	}
+	linus := f.seedAdmin(t, "linus@example.test")
+
+	f.seedDevice(t, ada, "https://push.example.test/ada")
+	f.seedDevice(t, grace, "https://push.example.test/grace")
+	f.seedDevice(t, linus, "https://push.example.test/linus")
+
+	pusher := &recordingPushSender{}
+	svc := f.service(t, &fakeSender{})
+	svc.pusher = pusher
+	if err := svc.RunOnce(t.Context()); err != nil {
+		t.Fatalf("run: %v", err)
+	}
+
+	if !strings.Contains(pusher.sent["https://push.example.test/ada"].Body, "overdue") {
+		t.Errorf("ada push = %+v, want English", pusher.sent["https://push.example.test/ada"])
+	}
+	if !strings.Contains(pusher.sent["https://push.example.test/grace"].Body, "te laat") {
+		t.Errorf("grace push = %+v, want Dutch", pusher.sent["https://push.example.test/grace"])
+	}
+	if !strings.Contains(pusher.sent["https://push.example.test/linus"].Body, "terlambat") {
+		t.Errorf("linus push = %+v, want Indonesian fallback", pusher.sent["https://push.example.test/linus"])
+	}
+}

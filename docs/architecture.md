@@ -1055,6 +1055,7 @@ The remaining tables belong to features documented in their own sections:
 | 0011 | `passkey_credentials`, `passkey_challenges` | One row per authenticator, plus the in-flight ceremonies. Public keys only — this database holds nothing that can log in. |
 | 0012 | `attachments`, `attachment_garbage` | One row per file on a budget line or a task: which row it belongs to, its name and size, and whether the upload was ever confirmed. The bytes are in the bucket. `attachment_garbage` collects the keys of rows a cascade removed, so their objects can be deleted afterwards. See *Attachments*. |
 | 0013 | (no table) | The second mutation `change_log` allows by name: a redaction, where every column but `changes` is unchanged, the same keys are there afterwards, and a recorded value may only become the tombstone. It is what lets an erasure strike a person out of the history, and it is shaped so that the trigger can tell a redaction from an edit without being told. Deleting entries stays refused. Roadmap item 10 has the rest. |
+| 0014 | `users.language` | Nullable per-account preferred language (`en`, `nl` or `id`) for account mail, deadline digests and push notifications. `NULL` falls back to `SOIREE_LOCALE`. |
 
 Three decisions worth stating explicitly:
 
@@ -1432,41 +1433,42 @@ two share is the choice of language: `app.js` resolves it and writes it to
 `<html lang>`, and `auth.js`, a deferred script after it, reads it from there
 rather than resolving it a second time.
 
-**Nothing about language is stored against an account.** A deployment has one
-locale and the people using it do not have one language, and the first version
-of this answered that with a `language` column an admin filled in. It was taken
-out again before it shipped: an admin's guess, made once when inviting somebody,
-is right for the one mail it was made for and wrong to pin anything else to —
-the person it is about cannot change it, and can change their own browser.
+**The interface follows the browser; server-sent mail and reminders follow the
+account.** A deployment has one `SOIREE_LOCALE` and the people using it do not
+share one language. Each account therefore carries a nullable `language`
+preference (`en`, `nl`, or `id`; `NULL` means follow `SOIREE_LOCALE`), editable
+by an admin on the People screen (`PATCH /api/v1/users/{id}`) or by the person
+themselves on *Your account* (`PATCH /api/v1/auth/me`).
 
-So the interface asks the reader. In order: `?lang=` on the link; the flag they
-clicked in the switcher, remembered on that device (`soiree.lang`, the third and
-last `localStorage` key); `navigator.languages`, in their own order of
-preference, first one there is a translation for; then `SOIREE_LOCALE`; then
-English. The switcher sits above both the planner and the accounts screens,
-because the first screen an invited person sees is the one for choosing a
-password and that is where being in the wrong language matters most. It
-switches in place — `app.js` re-applies its strings, re-renders, and tells
-`auth.js` on `soiree:language` to do the same — and never by reloading. A page
-that has a shadow behind it survives a reload with its unsent edits; a page
-that has never reached the server has no shadow to merge against, so a reload
-throws away whatever was typed into it, and it costs the screen somebody is on
-either way.
+The interface still asks the reader rather than reading that column. In order:
+`?lang=` on the link; the flag they clicked in the switcher, remembered on that
+device (`soiree.lang`, the third and last `localStorage` key);
+`navigator.languages`, in their own order of preference, first one there is a
+translation for; then `SOIREE_LOCALE`; then English. The switcher sits above
+both the planner and the accounts screens, because the first screen an invited
+person sees is the one for choosing a password and that is where being in the
+wrong language matters most. It switches in place — `app.js` re-applies its
+strings, re-renders, and tells `auth.js` on `soiree:language` to do the same —
+and never by reloading. A page that has a shadow behind it survives a reload
+with its unsent edits; a page that has never reached the server has no shadow
+to merge against, so a reload throws away whatever was typed into it, and it
+costs the screen somebody is on either way.
 
-And a mail is written in a language chosen *for that mail*, by whoever causes it
-to be sent. `POST /api/v1/users` and `POST /api/v1/users/{id}/invite` take an
-optional `language` from the admin, who is the one person who knows what the
-person they are inviting reads. `POST /api/v1/auth/password-reset` takes it from
-the sign-in screen, which sends the language it is being read in — nobody else
-is involved in a reset, and the server has never seen that browser. The link in
-the mail then carries `?lang=`, so the screen it opens matches the mail; that is
-a query string, which is sent to the server, and harmless there — it is a
-language tag, and the token is still behind the `#`. With no language chosen the
-mail is in the deployment's and the link is bare, so the page decides for
-itself. The deadline digest has nobody to ask: it is composed once for every
-recipient, so it is always in the deployment's. Refusals are worded from the
-server's error *code*; its English `message` is shown only to somebody reading
-English.
+Server-sent messages use the account's stored preference when present.
+`POST /api/v1/users` persists an optional `language` on the account as well as
+writing the invitation in it. `POST /api/v1/users/{id}/invite` and
+`POST /api/v1/auth/password-reset` accept an explicit `language` for that one
+mail, falling back to the account's stored `language` and then to
+`SOIREE_LOCALE`. The link in the mail then carries `?lang=` when an explicit or
+stored language applies, so the screen it opens matches the mail; that is a
+query string, which is sent to the server, and harmless there — it is a
+language tag, and the token is still behind the `#`. With neither set the mail
+is in the deployment's language and the link is bare, so the page decides for
+itself. The deadline digest and its push notifications render per recipient in
+each active admin's stored `language` (cached once per distinct language),
+falling back to `SOIREE_LOCALE` for admins with no override and for static
+`SOIREE_REMINDER_TO` addresses. Refusals are worded from the server's error
+*code*; its English `message` is shown only to somebody reading English.
 
 #### Sessions
 
@@ -1944,14 +1946,12 @@ inside it. That copy leaves the claim standing: the others are out, so a retry
 would send them the same digest twice. Push goes to the devices of active
 admins by the same rule.
 
-Both channels are written in the deployment's language: the primary subtag of
+Both channels follow each admin's stored `language` preference when set, and
+fall back to the deployment's language otherwise: the primary subtag of
 `SOIREE_LOCALE`, and English for a locale this binary has no words for, which
-is the rule an invitation follows when nobody chose a language for it. It is
-also the only rule available here. Nothing about language is stored against an
-account, and a digest is composed once for everybody it goes to, so there is
-nobody to ask. On a deployment whose readers do not all share that language it
-is still the one they all get, which is the price of the weekly mail matching
-the screens it talks about.
+is also what static `SOIREE_REMINDER_TO` recipients receive. The digest is
+rendered once per distinct language represented among the recipients rather
+than once per person.
 
 The footer carries the planner's own address, as text rather than as an anchor.
 A mail that lists decisions has to say where they are made, and this is the

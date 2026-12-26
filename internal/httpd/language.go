@@ -43,10 +43,23 @@ func languageOfLocale(locale string) string {
 	return fallbackLanguage
 }
 
-// mailLanguage is the language to write one mail in: the one whoever asked for
-// it chose, or the deployment's. Nothing is remembered from one mail to the
-// next, on purpose. What a person reads is better learned from their browser
-// each time they arrive than fixed in a column by somebody else.
+// resolveLanguage picks the language for an account mail: an explicit choice
+// made for this request first, then the account's stored preference, or nil
+// when neither names a supported language (meaning fall back to the
+// deployment's default).
+func resolveLanguage(chosen, account *string) *string {
+	for _, candidate := range []*string{chosen, account} {
+		if candidate != nil {
+			if l, ok := parseLanguage(*candidate); ok {
+				return &l
+			}
+		}
+	}
+	return nil
+}
+
+// mailLanguage is the concrete language to write one mail in: the resolved
+// preference, or the deployment's default.
 func (a *Auth) mailLanguage(chosen *string) string {
 	if chosen != nil {
 		if l, ok := parseLanguage(*chosen); ok {
