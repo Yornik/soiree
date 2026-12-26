@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	yaml "go.yaml.in/yaml/v3"
+	yaml "go.yaml.in/yaml/v4"
 
 	"github.com/Yornik/soiree/internal/config"
 	"github.com/Yornik/soiree/internal/migrate"
