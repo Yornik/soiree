@@ -240,7 +240,7 @@ go run ./cmd/soiree-import -mapping mapping.json -o plan.json plan.ods
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md) for build gates and review rules, and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) for community standards.
 
-Report security vulnerabilities privately through [GitHub Security Advisories](https://github.com/Yornik/soiree/security/advisories/new). See [SECURITY.md](SECURITY.md) for scope and response rules.
+Report security vulnerabilities privately through [GitHub Security Advisories](https://github.com/Yornik/soiree/security/advisories/new). See [SECURITY.md](SECURITY.md) for scope and response rules, and [docs/security-design.md](docs/security-design.md) for the security architecture, audit log, and residual risks.
 
 ## License
 
