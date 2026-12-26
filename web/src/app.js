@@ -3549,6 +3549,7 @@
     });
     document.getElementById('panel-' + btn.dataset.tab).classList.add('active');
     document.body.setAttribute('data-active-tab', btn.dataset.tab);
+    if (btn.dataset.tab === 'overview') renderRunUp(daysLeft());
     if (focus) btn.focus();
     fitBudgetText();
     document.dispatchEvent(new CustomEvent('soiree:tab', { detail: { tab: btn.dataset.tab } }));
@@ -6725,6 +6726,7 @@
       } catch (e) { /* storage unavailable; the choice still applies here */ }
       paintDesign(next);
       mark(next);
+      renderRunUp(daysLeft());
       document.dispatchEvent(new CustomEvent('soiree:design', { detail: { design: next } }));
       fitBudgetText();
     }
