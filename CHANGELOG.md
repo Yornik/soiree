@@ -1,5 +1,29 @@
 # Changelog
 
+## [1.5.0](https://github.com/Yornik/soiree/compare/v1.4.0...v1.5.0) (2026-12-26)
+
+
+### Features
+
+* **ui:** add modern editorial ledger design with classic switch ([#157](https://github.com/Yornik/soiree/issues/157)) ([60a2fea](https://github.com/Yornik/soiree/commit/60a2fea69edafc40d18f52b4299c1c3e9fc80246))
+
+
+### Bug Fixes
+
+* **ci:** update Go to 1.27.5 and replace MinIO test image ([#141](https://github.com/Yornik/soiree/issues/141)) ([ce6118c](https://github.com/Yornik/soiree/commit/ce6118c8e8ba505ed6b78deaeecf05e0c1d27521))
+* **deps:** migrate go.yaml.in/yaml from v3 to v4 ([#160](https://github.com/Yornik/soiree/issues/160)) ([e09b452](https://github.com/Yornik/soiree/commit/e09b452d90f7baf2c9a86a54dad52b4708e22d7c))
+* **deps:** update module github.com/andybalholm/brotli to v1.3.0 ([#144](https://github.com/Yornik/soiree/issues/144)) ([a64b832](https://github.com/Yornik/soiree/commit/a64b8328b3ae697d6914888ab9cad7335bab80e4))
+* **deps:** update module github.com/fxamacker/cbor/v2 to v2.10.0 ([#145](https://github.com/Yornik/soiree/issues/145)) ([e88b4bc](https://github.com/Yornik/soiree/commit/e88b4bc3506ffc716b8f28a5c9cba22a2b83f764))
+* **deps:** update module github.com/jackc/pgx/v5 to v5.13.0 ([#146](https://github.com/Yornik/soiree/issues/146)) ([2600633](https://github.com/Yornik/soiree/commit/2600633198e272b8b5fe3333e3fb1cc1928924d5))
+* **deps:** update module github.com/jackc/pgx/v5 to v5.14.0 ([#155](https://github.com/Yornik/soiree/issues/155)) ([90d182f](https://github.com/Yornik/soiree/commit/90d182f6ac3770bfcde5712dfd70853337be7c93))
+* **deps:** update module github.com/prometheus/client_golang to v1.25.0 ([#137](https://github.com/Yornik/soiree/issues/137)) ([af27d31](https://github.com/Yornik/soiree/commit/af27d3104583484d65d5dba07460cd237bc9f414))
+* **deps:** update module golang.org/x/crypto to v0.62.0 ([#138](https://github.com/Yornik/soiree/issues/138)) ([2c1105c](https://github.com/Yornik/soiree/commit/2c1105c1a2ea9adc48d7d7683d1847d7b1af8a6d))
+* **deps:** update patch updates ([#134](https://github.com/Yornik/soiree/issues/134)) ([bdab235](https://github.com/Yornik/soiree/commit/bdab235bd99742ff791a146d417e4504e6ba780d))
+* **deps:** update testcontainers-go monorepo to v0.45.0 ([#147](https://github.com/Yornik/soiree/issues/147)) ([4f5be3e](https://github.com/Yornik/soiree/commit/4f5be3e816a28936f8a5a714851a99c75cd098c4))
+* **security:** harden push SSRF, passkey reauth, and challenge sweep ([#163](https://github.com/Yornik/soiree/issues/163)) ([4fc6354](https://github.com/Yornik/soiree/commit/4fc6354a5f3ed2e95b30429c3439368c0f126781))
+* store per-user language for emails and reminders ([#156](https://github.com/Yornik/soiree/issues/156)) ([961f85f](https://github.com/Yornik/soiree/commit/961f85fd31226d08a6ce9f22343a9a7124f7b0ed))
+* **ui:** redraw run-up synchronously when returning to overview ([#162](https://github.com/Yornik/soiree/issues/162)) ([43c7abe](https://github.com/Yornik/soiree/commit/43c7abe68e65266b5a08e1b19d9a2d7987145b2b))
+
 ## [1.4.0](https://github.com/Yornik/soiree/compare/v1.3.0...v1.4.0) (2026-09-21)
 
 
