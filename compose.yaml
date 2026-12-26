@@ -13,7 +13,7 @@ services:
   postgres:
     # Matches the major version of the CloudNativePG cluster in production, so
     # development does not pass on a version the real database would reject.
-    image: postgres:18-alpine
+    image: postgres:19-alpine
     environment:
       POSTGRES_USER: soiree
       POSTGRES_PASSWORD: soiree
