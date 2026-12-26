@@ -68,7 +68,7 @@ exists in the source, which is what lets one public image serve any event.
 | `SOIREE_EVENT_TAGLINE` | *(empty)* | Subtitle under the heading |
 | `SOIREE_EVENT_DATE` | *(empty)* | RFC3339 **written in the event's own timezone**, e.g. `2027-06-12T19:00:00+09:00`. The date in it is the day everybody is shown, and the offset decides when "today" turns over. Drives the countdown and the archive. Omit for no countdown. |
 | `SOIREE_CURRENCY` | `EUR` | Primary currency, ISO 4217. Decides the minor-unit exponent the API speaks in. |
-| `SOIREE_LOCALE` | `en-US` | Number and date formatting, and the *fallback* language when its primary subtag is one of `en`, `nl` or `id`: what the interface is in for a visitor whose browser asks for none of those, and what a mail is in when nobody chose. A visitor's own browser comes first, a flag they click comes before that, and `?lang=nl` on a link before everything. The deadline digest and its notification have nobody to ask, so they are always in this one. |
+| `SOIREE_LOCALE` | `en-US` | Number and date formatting, and the *fallback* language when its primary subtag is one of `en`, `nl` or `id`: what the interface is in for a visitor whose browser asks for none of those, and what account mails, deadline digests and push notifications are in for accounts with no language preference set (and for static `SOIREE_REMINDER_TO` recipients). A visitor's own browser comes first for the interface, a flag they click comes before that, and `?lang=nl` on a link before everything. |
 | `SOIREE_SECONDARY_CURRENCY` | *(unset)* | Optional second readout. Unset hides the column and the rate field. |
 | `SOIREE_SECONDARY_LOCALE` | *primary locale* | Formatting for the second currency |
 | `SOIREE_BUDGET_CEILING` | `0` | The ceiling a *fresh* browser starts with, in whole major units. Once a database is in play the stored `settings.ceiling` is authoritative and replaces it as soon as the plan arrives, and with `SOIREE_PUBLIC_EVENT_DETAILS` off the seed is not published at all. |
@@ -301,13 +301,13 @@ What works end to end:
   database it *is* the planner, and that deployment still works exactly as it
   did.
 - **Signing in.** A sign-in screen, the set-password screen an invitation link
-  lands on, an account screen for your own password and passkeys, and an
-  accounts screen where an admin creates people and chooses their role, and
-  the language of the invitation: that mail and the screen its link opens are
-  written in it.
-  It is a choice about one mail and is not stored. There is no self-service
-  sign-up. **Passkeys** work alongside the password wherever
-  `SOIREE_BASE_URL` gives them a domain to belong to.
+  lands on, an account screen for your own email/reminder language, password
+  and passkeys, and an accounts screen where an admin creates people and
+  chooses their role and preferred email/reminder language: that preference is
+  saved on the account and shapes invitations, password resets, deadline
+  digests and push notifications. There is no self-service sign-up.
+  **Passkeys** work alongside the password wherever `SOIREE_BASE_URL` gives
+  them a domain to belong to.
 - **Roles, enforced by the server.** Nobody reads the plan without a session; a
   viewer reads and writes nothing; an editor or an admin writes; only an admin
   reaches `/api/v1/users`. The guard wraps the whole `/api/v1` subtree rather
@@ -330,9 +330,9 @@ What works end to end:
 - **Deadline reminders** by mail and by web push, to admins. The page offers
   push once, at the moment an admin first sets a due date, and the account
   screen has the switch that is still there afterwards — on, off, per device.
-  Both are written in the deployment's language, and the mail's footer names
-  the planner's own address so that the mail that asks for a decision says
-  where to make it.
+  Both are rendered in each admin's preferred language (falling back to the
+  deployment's `SOIREE_LOCALE`), and the mail's footer names the planner's own
+  address so that the mail that asks for a decision says where to make it.
 - **Attachments**, where a bucket is configured: files on budget lines and
   tasks, uploaded from and downloaded to the browser directly, arriving live
   for everybody else. A viewer can open them and nothing more. What a download

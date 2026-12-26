@@ -104,12 +104,8 @@ func linkIn(t *testing.T, body string) *url.URL {
 }
 
 // The reason a mail has a language at all. The deployment speaks one and the
-// person being invited reads another; the admin says so, for this mail, and
-// the mail and the screen its link opens follow.
-//
-// And nothing else does. The choice is not stored: what somebody reads is
-// better learned from their own browser each time they arrive than fixed in a
-// column by whoever invited them.
+// person being invited reads another; the admin says so, and the choice is
+// stored on the account as well as shaping the invitation mail and its link.
 func TestAnInvitationIsWrittenInTheLanguageTheAdminChose(t *testing.T) {
 	f := newFixtureIn(t, true, "id-ID")
 	f.seed(t, "ada@example.test", store.RoleAdmin, goodPassword)
@@ -120,9 +116,9 @@ func TestAnInvitationIsWrittenInTheLanguageTheAdminChose(t *testing.T) {
 	if rec.Code != http.StatusCreated {
 		t.Fatalf("status = %d, body %s", rec.Code, rec.Body)
 	}
-	// Not on the account, in any spelling. It was a fact about one mail.
-	if strings.Contains(rec.Body.String(), "language") || strings.Contains(rec.Body.String(), `"nl"`) {
-		t.Errorf("the account carries the language of its invitation: %s", rec.Body)
+	created := decodeTestBody[createUserResponse](t, rec)
+	if created.User.Language == nil || *created.User.Language != "nl" {
+		t.Errorf("created user language = %v, want \"nl\"", created.User.Language)
 	}
 
 	sent := f.mail.messages()
@@ -245,5 +241,237 @@ func TestReinvitingTakesALanguageAndStillNeedsNoBody(t *testing.T) {
 	}
 	if sent[1].subject != "Your account is ready" || sent[2].subject != "Akunmu sudah siap" {
 		t.Errorf("re-sends were %q then %q; want English, then Indonesian", sent[1].subject, sent[2].subject)
+	}
+}
+
+func TestResolveLanguagePrecedence(t *testing.T) {
+	str := func(s string) *string { return &s }
+	for _, tc := range []struct {
+		name    string
+		chosen  *string
+		account *string
+		want    string
+	}{
+		{"explicit overrides account", str("nl-NL"), str("en"), "nl"},
+		{"account used when explicit nil", nil, str("en"), "en"},
+		{"account used when explicit invalid", str("tlh"), str("en"), "en"},
+		{"nil when both nil", nil, nil, ""},
+		{"nil when both invalid", str("fr"), str("de"), ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := resolveLanguage(tc.chosen, tc.account)
+			if tc.want == "" {
+				if got != nil {
+					t.Errorf("got %q, want nil", *got)
+				}
+				return
+			}
+			if got == nil || *got != tc.want {
+				t.Errorf("got %v, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestPatchUserUpdatesLanguageIncludingSelf(t *testing.T) {
+	f := newFixtureIn(t, false, "id-ID")
+	ada := f.seed(t, "ada@example.test", store.RoleAdmin, goodPassword)
+	grace := f.seed(t, "grace@example.test", store.RoleEditor, goodPassword)
+	admin := f.login(t, "ada@example.test", goodPassword)
+
+	// Admin updates their OWN language via PATCH /api/v1/users/{id}.
+	rec := f.do(t, http.MethodPatch, "/api/v1/users/"+ada.ID.String(),
+		map[string]any{"revision": ada.Revision, "language": "en-US"}, admin)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("self language patch: %d %s", rec.Code, rec.Body)
+	}
+	adaAfter := decodeTestBody[userDTO](t, rec)
+	if adaAfter.Language == nil || *adaAfter.Language != "en" {
+		t.Fatalf("self language = %v, want en", adaAfter.Language)
+	}
+
+	// Session reflects the updated language.
+	rec = f.do(t, http.MethodGet, "/api/v1/auth/session", nil, admin)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("session: %d %s", rec.Code, rec.Body)
+	}
+	sess := decodeTestBody[sessionJSON](t, rec)
+	if sess.Language == nil || *sess.Language != "en" {
+		t.Fatalf("session language = %v, want en", sess.Language)
+	}
+
+	// Self role/status edits remain refused.
+	rec = f.do(t, http.MethodPatch, "/api/v1/users/"+ada.ID.String(),
+		map[string]any{"revision": adaAfter.Revision, "role": "viewer", "language": "nl"}, admin)
+	if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "self_change") {
+		t.Fatalf("self role+language patch: %d %s, want 400 self_change", rec.Code, rec.Body)
+	}
+
+	// Clearing with null and with "" both reset to nil (deployment default).
+	rec = f.do(t, http.MethodPatch, "/api/v1/users/"+ada.ID.String(),
+		map[string]any{"revision": adaAfter.Revision, "language": nil}, admin)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("clear with null: %d %s", rec.Code, rec.Body)
+	}
+	adaCleared := decodeTestBody[userDTO](t, rec)
+	if adaCleared.Language != nil {
+		t.Fatalf("cleared language = %q, want nil", *adaCleared.Language)
+	}
+
+	// Set Grace's language, then patch only her role: language must stay intact.
+	rec = f.do(t, http.MethodPatch, "/api/v1/users/"+grace.ID.String(),
+		map[string]any{"revision": grace.Revision, "language": "nl"}, admin)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("set grace language: %d %s", rec.Code, rec.Body)
+	}
+	graceAfter := decodeTestBody[userDTO](t, rec)
+	rec = f.do(t, http.MethodPatch, "/api/v1/users/"+grace.ID.String(),
+		map[string]any{"revision": graceAfter.Revision, "role": "viewer"}, admin)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("patch grace role only: %d %s", rec.Code, rec.Body)
+	}
+	graceRoleOnly := decodeTestBody[userDTO](t, rec)
+	if graceRoleOnly.Language == nil || *graceRoleOnly.Language != "nl" {
+		t.Fatalf("omitting language overwrote it: %v", graceRoleOnly.Language)
+	}
+
+	// Clear Grace's language with empty string.
+	rec = f.do(t, http.MethodPatch, "/api/v1/users/"+grace.ID.String(),
+		map[string]any{"revision": graceRoleOnly.Revision, "language": ""}, admin)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("clear with empty string: %d %s", rec.Code, rec.Body)
+	}
+	graceCleared := decodeTestBody[userDTO](t, rec)
+	if graceCleared.Language != nil {
+		t.Fatalf("cleared with empty string = %q, want nil", *graceCleared.Language)
+	}
+
+	// Unsupported non-empty language is refused.
+	rec = f.do(t, http.MethodPatch, "/api/v1/users/"+grace.ID.String(),
+		map[string]any{"revision": graceCleared.Revision, "language": "fr"}, admin)
+	if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "invalid_language") {
+		t.Fatalf("invalid language patch: %d %s, want 400 invalid_language", rec.Code, rec.Body)
+	}
+}
+
+func TestUpdateMeAllowsAnyRoleToChangeOwnLanguage(t *testing.T) {
+	f := newFixtureIn(t, false, "id-ID")
+	f.seed(t, "ada@example.test", store.RoleAdmin, goodPassword)
+	f.seed(t, "grace@example.test", store.RoleEditor, goodPassword)
+	f.seed(t, "linus@example.test", store.RoleViewer, goodPassword)
+
+	// Unauthenticated is refused.
+	if rec := f.do(t, http.MethodPatch, "/api/v1/auth/me", map[string]any{"language": "en"}, nil); rec.Code != http.StatusUnauthorized {
+		t.Fatalf("unauthenticated PATCH /auth/me = %d, want 401", rec.Code)
+	}
+
+	for _, tc := range []struct {
+		email string
+		lang  string
+	}{
+		{"ada@example.test", "en"},
+		{"grace@example.test", "nl"},
+		{"linus@example.test", "id"},
+	} {
+		t.Run(tc.email, func(t *testing.T) {
+			cookie := f.login(t, tc.email, goodPassword)
+
+			rec := f.do(t, http.MethodPatch, "/api/v1/auth/me", map[string]any{"language": tc.lang}, cookie)
+			if rec.Code != http.StatusOK {
+				t.Fatalf("set language: %d %s", rec.Code, rec.Body)
+			}
+			got := decodeTestBody[userDTO](t, rec)
+			if got.Language == nil || *got.Language != tc.lang {
+				t.Fatalf("language = %v, want %q", got.Language, tc.lang)
+			}
+
+			// Omitting language leaves it untouched.
+			rec = f.do(t, http.MethodPatch, "/api/v1/auth/me", map[string]any{}, cookie)
+			if rec.Code != http.StatusOK {
+				t.Fatalf("no-op patch: %d %s", rec.Code, rec.Body)
+			}
+			kept := decodeTestBody[userDTO](t, rec)
+			if kept.Language == nil || *kept.Language != tc.lang {
+				t.Fatalf("no-op changed language to %v", kept.Language)
+			}
+
+			// Invalid language is refused.
+			rec = f.do(t, http.MethodPatch, "/api/v1/auth/me", map[string]any{"language": "fr"}, cookie)
+			if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "invalid_language") {
+				t.Fatalf("invalid language: %d %s, want 400 invalid_language", rec.Code, rec.Body)
+			}
+
+			// Clearing with null works and reflects in GET /auth/session.
+			rec = f.do(t, http.MethodPatch, "/api/v1/auth/me", map[string]any{"language": nil}, cookie)
+			if rec.Code != http.StatusOK {
+				t.Fatalf("clear language: %d %s", rec.Code, rec.Body)
+			}
+			if cleared := decodeTestBody[userDTO](t, rec); cleared.Language != nil {
+				t.Fatalf("cleared language = %q, want nil", *cleared.Language)
+			}
+			rec = f.do(t, http.MethodGet, "/api/v1/auth/session", nil, cookie)
+			if sess := decodeTestBody[sessionJSON](t, rec); sess.Language != nil {
+				t.Fatalf("session language after clear = %q, want nil", *sess.Language)
+			}
+		})
+	}
+}
+
+func TestInviteAndResetFallBackToStoredUserLanguage(t *testing.T) {
+	f := newFixtureIn(t, true, "id-ID")
+	ada := f.seed(t, "ada@example.test", store.RoleAdmin, goodPassword)
+	admin := f.login(t, "ada@example.test", goodPassword)
+
+	// Set Ada's stored language to English on an Indonesian deployment.
+	rec := f.do(t, http.MethodPatch, "/api/v1/auth/me", map[string]any{"language": "en"}, admin)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("set ada language: %d %s", rec.Code, rec.Body)
+	}
+
+	// Re-invite with no body uses stored English and carries ?lang=en.
+	rec = f.do(t, http.MethodPost, "/api/v1/users/"+ada.ID.String()+"/invite", nil, admin)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("invite with no body: %d %s", rec.Code, rec.Body)
+	}
+	// Explicit language on invite overrides stored preference.
+	rec = f.do(t, http.MethodPost, "/api/v1/users/"+ada.ID.String()+"/invite", map[string]string{"language": "nl"}, admin)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("invite with explicit nl: %d %s", rec.Code, rec.Body)
+	}
+
+	// Password reset with no language uses stored English.
+	rec = f.do(t, http.MethodPost, "/api/v1/auth/password-reset", map[string]string{"email": "ada@example.test"}, nil)
+	if rec.Code != http.StatusAccepted {
+		t.Fatalf("reset with no language: %d %s", rec.Code, rec.Body)
+	}
+	// Password reset with unknown language falls back to stored English.
+	rec = f.do(t, http.MethodPost, "/api/v1/auth/password-reset", map[string]string{"email": "ada@example.test", "language": "tlh"}, nil)
+	if rec.Code != http.StatusAccepted {
+		t.Fatalf("reset with unknown language: %d %s", rec.Code, rec.Body)
+	}
+	// Password reset with explicit language overrides stored English.
+	rec = f.do(t, http.MethodPost, "/api/v1/auth/password-reset", map[string]string{"email": "ada@example.test", "language": "nl"}, nil)
+	if rec.Code != http.StatusAccepted {
+		t.Fatalf("reset with explicit nl: %d %s", rec.Code, rec.Body)
+	}
+
+	sent := f.mail.messages()
+	if len(sent) != 5 {
+		t.Fatalf("sent %d mails, want 5", len(sent))
+	}
+	if sent[0].subject != "Set a new password" || linkIn(t, sent[0].body).Query().Get("lang") != "en" {
+		t.Errorf("invite with no body = %q / %q, want English + ?lang=en", sent[0].subject, sent[0].body)
+	}
+	if sent[1].subject != "Stel een nieuw wachtwoord in" || linkIn(t, sent[1].body).Query().Get("lang") != "nl" {
+		t.Errorf("invite with explicit nl = %q / %q, want Dutch + ?lang=nl", sent[1].subject, sent[1].body)
+	}
+	if sent[2].subject != "Set a new password" || linkIn(t, sent[2].body).Query().Get("lang") != "en" {
+		t.Errorf("reset with no language = %q / %q, want English + ?lang=en", sent[2].subject, sent[2].body)
+	}
+	if sent[3].subject != "Set a new password" || linkIn(t, sent[3].body).Query().Get("lang") != "en" {
+		t.Errorf("reset with unknown language = %q / %q, want English + ?lang=en", sent[3].subject, sent[3].body)
+	}
+	if sent[4].subject != "Stel een nieuw wachtwoord in" || linkIn(t, sent[4].body).Query().Get("lang") != "nl" {
+		t.Errorf("reset with explicit nl = %q / %q, want Dutch + ?lang=nl", sent[4].subject, sent[4].body)
 	}
 }

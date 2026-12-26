@@ -301,6 +301,42 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
 
+  /auth/me:
+    patch:
+      tags: [session]
+      operationId: updateMe
+      summary: Update your own account preferences.
+      description: |
+        Any signed-in account may call this — admin, editor or viewer.
+
+        Send `language` to set the preferred language for account emails,
+        deadline digest emails and push notifications sent to you. Send `null`
+        or an empty string to fall back to the deployment's `SOIREE_LOCALE`.
+        Omit `language` to leave it unchanged.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SelfPatch'
+      responses:
+        '200':
+          description: The account as it now stands.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          description: |
+            The body does not parse (`invalid_json`), or the language has no
+            translation (`invalid_language`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
   /auth/password-reset:
     post:
       tags: [session]
@@ -319,10 +355,11 @@ paths:
         nothing and issues no link, so that a link already handed over by an
         admin stays the live one. The answer is 202 in all of these cases.
 
-        Send `language` with the language the person reads the page in. No
-        admin takes part in a reset, so the page is the one source of that
-        language. The server ignores a language with no translation. It does
-        not refuse it, because this path answers 202 to every request.
+        Send `language` with the language the person reads the page in. If
+        omitted or unsupported, the server falls back to the account's stored
+        `language`, and then to the deployment's `SOIREE_LOCALE`. The server
+        never refuses an unknown language here, because this path answers 202
+        to every request.
       security: []
       requestBody:
         required: true
@@ -735,12 +772,11 @@ paths:
         Send `deliver: link` to hold the mail back and be given the link
         instead, for when the mail is the thing that failed.
 
-        Send `language` to choose the language of the invitation. The link
-        then carries `?lang=`, so the page it opens is in the same language.
-        Omit `language` to use the language of the deployment.
-
-        The server does not store `language`. It is the language of this one
-        mail. After that, the page reads the language of the browser.
+        Send `language` to set the account's preferred language for account
+        emails, deadline digests and push notifications, and to write the
+        invitation in that language. The link then carries `?lang=`, so the
+        page it opens is in the same language. Omit `language` (or send `null`
+        or `""`) to leave the account on the deployment's `SOIREE_LOCALE`.
       requestBody:
         required: true
         content:
@@ -804,12 +840,18 @@ paths:
     patch:
       tags: [accounts]
       operationId: updateUser
-      summary: Change the role, the status or the address of an account.
+      summary: Change the role, the status, the address or the language of an account.
       description: |
         An admin calls this. Send the `revision` you read.
 
         A change of address keeps the password and the passkeys. The person
         signs in with the new address.
+
+        Send `language` to set the account's preferred language for emails and
+        reminders, or `null` (or `""`) to fall back to the deployment's
+        `SOIREE_LOCALE`. An admin may update their own `language` (or address),
+        even though changing their own `role` or `status` is refused with
+        `self_change`.
 
         Set the status to `disabled` to close an account. A disabled account
         keeps its history in the change log. The server refuses the sign-in
@@ -896,8 +938,8 @@ paths:
         Read `mailSent`, as at `POST /users`.
 
         The body is optional. Send `language` to choose the language of this
-        mail, as at `POST /users`. A request with no body uses the language of
-        the deployment.
+        mail. When omitted, the server falls back to the account's stored
+        `language`, and then to the deployment's `SOIREE_LOCALE`.
 
         Send `deliver: link` to be given the link instead of sending the mail.
         An account that has set a password refuses it.
@@ -2273,11 +2315,13 @@ components:
     Language:
       type: [string, 'null']
       description: |
-        The language of one mail, and of the page that the link in it opens.
+        Preferred language for account emails, deadline digest emails and push
+        notifications, and for the page that a link in an account email opens.
 
-        It belongs to the request that sends the mail. The server does not
-        store it, and an account has no language. `null`, or no field, means
-        the language of the deployment.
+        Stored on each account (`null` means no override; fall back to the
+        deployment's `SOIREE_LOCALE`). On `POST /users/{id}/invite` and
+        `POST /auth/password-reset`, an explicit `language` overrides the
+        account's stored preference for that one mail.
 
         Send a bare tag. The server also accepts a locale, such as `nl-NL`,
         and keeps the language part.
@@ -3103,12 +3147,13 @@ components:
     User:
       type: object
       description: One account.
-      required: [id, email, role, status, createdBy, createdAt, revision, updatedAt]
+      required: [id, email, role, status, language, createdBy, createdAt, revision, updatedAt]
       properties:
         id: { $ref: '#/components/schemas/Id' }
         email: { type: string, format: email }
         role: { $ref: '#/components/schemas/Role' }
         status: { $ref: '#/components/schemas/UserStatus' }
+        language: { $ref: '#/components/schemas/Language' }
         createdBy:
           type: [string, 'null']
           format: uuid
@@ -3169,6 +3214,17 @@ components:
         email: { type: string, format: email }
         role: { $ref: '#/components/schemas/Role' }
         status: { $ref: '#/components/schemas/UserStatus' }
+        language: { $ref: '#/components/schemas/Language' }
+
+    SelfPatch:
+      type: object
+      description: |
+        A change to your own account preferences.
+
+        Omit `language` to leave it as it is. Send `null` (or an empty string)
+        to fall back to the deployment default.
+      properties:
+        language: { $ref: '#/components/schemas/Language' }
 
     Invite:
       type: object

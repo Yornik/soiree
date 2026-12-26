@@ -125,6 +125,7 @@ type ExportedUser struct {
 	Role        Role       `json:"role"`
 	HasPassword bool       `json:"hasPassword"`
 	Status      UserStatus `json:"status"`
+	Language    *string    `json:"language,omitempty"`
 	CreatedBy   *uuid.UUID `json:"createdBy,omitempty"`
 	CreatedAt   time.Time  `json:"createdAt"`
 	Revision    int64      `json:"revision"`
@@ -218,6 +219,7 @@ func (s *Store) ExportSubject(ctx context.Context, ref SubjectRef) (SubjectExpor
 			Role:        sub.user.Role,
 			HasPassword: sub.user.PasswordHash != nil,
 			Status:      sub.user.Status,
+			Language:    sub.user.Language,
 			CreatedBy:   sub.ownActor(sub.user.CreatedBy),
 			CreatedAt:   sub.user.CreatedAt,
 			Revision:    sub.user.Revision,
@@ -474,16 +476,17 @@ func (s *Store) EraseSubject(ctx context.Context, req ErasureRequest) (ErasureRe
 				}
 				res.AccountDeleted = tag.RowsAffected() > 0
 			default:
-				// The address is the identity; the hash is the credential.
-				// Both go, and the status says so, so the account cannot be
-				// logged into or mailed while its attributions stay intact.
+				// The address is the identity; the hash is the credential;
+				// the preferred language is personal data. All three go, and
+				// the status says so, so the account cannot be logged into or
+				// mailed while its attributions stay intact.
 				email := erasedEmail(sub.user.ID)
 				tag, err := tx.Exec(ctx,
 					`UPDATE users
-					    SET email = $2, password_hash = NULL, status = 'disabled',
+					    SET email = $2, password_hash = NULL, language = NULL, status = 'disabled',
 					        revision = revision + 1, updated_at = now()
 					  WHERE id = $1
-					    AND (email <> $2 OR password_hash IS NOT NULL OR status <> 'disabled')`,
+					    AND (email <> $2 OR password_hash IS NOT NULL OR language IS NOT NULL OR status <> 'disabled')`,
 					sub.user.ID, email)
 				if err != nil {
 					return ErasureResult{}, fmt.Errorf("users: %w", err)

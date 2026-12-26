@@ -183,6 +183,7 @@
       'act.f.position': 'Order',
       'act.f.email': 'Email',
       'act.f.role': 'Role',
+      'act.f.language': 'Language',
       'act.f.passwordHash': 'Password',
       'people.empty': 'No accounts yet.',
       'people.role': 'Role',
@@ -190,9 +191,9 @@
       'people.roles': 'A viewer reads the ledger. An editor changes it. An admin also decides who has an account.',
       'people.needemail': 'Enter the address the invitation should go to.',
       'people.language': 'Language',
-      'people.language.hint': 'The language of the invitation, and of the screen it opens. It is not kept: after that, the planner follows their own browser.',
+      'people.language.hint': 'The language for emails and deadline reminders sent to this person, and of the screen their invitation opens. The planner itself still follows their browser.',
       'lang.default': 'Same as the planner ({name})',
-      'person.language.aria': 'Language of the next mail to {email}',
+      'person.language.aria': 'Email and reminder language for {email}',
       'e.invalid_language': 'That language has no translation here.',
       'opt.viewer': 'Viewer',
       'opt.editor': 'Editor',
@@ -228,6 +229,10 @@
       'e.link_failed': 'The account was created but no link could be issued. Try sending one again.',
       'account.title': 'Your account',
       'account.lede': '{email}, signed in as {role}.',
+      'acct.lang.title': 'Email and reminder language',
+      'acct.lang.body': 'The language for account emails and deadline reminders sent to you. The planner itself follows your browser or the flags above.',
+      'acct.lang.label': 'Language',
+      'acct.lang.saved': 'Saved.',
       'chpw.title': 'Password',
       'chpw.body': 'Changing your password signs out every other device. This one stays signed in.',
       'chpw.current': 'Current password',
@@ -396,6 +401,7 @@
       'act.f.position': 'Volgorde',
       'act.f.email': 'E-mail',
       'act.f.role': 'Rol',
+      'act.f.language': 'Taal',
       'act.f.passwordHash': 'Wachtwoord',
       'people.empty': 'Nog geen accounts.',
       'people.role': 'Rol',
@@ -403,9 +409,9 @@
       'people.roles': 'Een lezer bekijkt het kasboek. Een bewerker past het aan. Een beheerder bepaalt ook wie een account heeft.',
       'people.needemail': 'Vul het adres in waar de uitnodiging naartoe moet.',
       'people.language': 'Taal',
-      'people.language.hint': 'De taal van de uitnodiging, en van het scherm dat ze opent. Ze wordt niet bewaard: daarna volgt de planner hun eigen browser.',
+      'people.language.hint': 'De taal voor e-mails en herinneringen aan deze persoon, en voor het scherm dat de uitnodiging opent. De planner zelf volgt nog steeds hun browser.',
       'lang.default': 'Zelfde als de planner ({name})',
-      'person.language.aria': 'Taal van de volgende mail aan {email}',
+      'person.language.aria': 'Taal voor e-mail en herinneringen van {email}',
       'e.invalid_language': 'Voor die taal is hier geen vertaling.',
       'opt.viewer': 'Lezer',
       'opt.editor': 'Bewerker',
@@ -441,6 +447,10 @@
       'e.link_failed': 'Het account is aangemaakt, maar er kon geen link worden gemaakt. Probeer er opnieuw een te sturen.',
       'account.title': 'Je account',
       'account.lede': '{email}, aangemeld als {role}.',
+      'acct.lang.title': 'Taal voor e-mail en herinneringen',
+      'acct.lang.body': 'De taal voor accountmails en herinneringen die je ontvangt. De planner zelf volgt je browser of de vlaggen hierboven.',
+      'acct.lang.label': 'Taal',
+      'acct.lang.saved': 'Opgeslagen.',
       'chpw.title': 'Wachtwoord',
       'chpw.body': 'Als je je wachtwoord wijzigt, worden alle andere apparaten afgemeld. Dit apparaat blijft aangemeld.',
       'chpw.current': 'Huidig wachtwoord',
@@ -609,6 +619,7 @@
       'act.f.position': 'Urutan',
       'act.f.email': 'Email',
       'act.f.role': 'Peran',
+      'act.f.language': 'Bahasa',
       'act.f.passwordHash': 'Kata sandi',
       'people.empty': 'Belum ada akun.',
       'people.role': 'Peran',
@@ -616,9 +627,9 @@
       'people.roles': 'Pembaca melihat buku kas. Penyunting mengubahnya. Admin juga menentukan siapa yang punya akun.',
       'people.needemail': 'Isi alamat tujuan undangan.',
       'people.language': 'Bahasa',
-      'people.language.hint': 'Bahasa undangan, dan bahasa layar yang dibukanya. Pilihan ini tidak disimpan: setelah itu perencana mengikuti browser mereka sendiri.',
+      'people.language.hint': 'Bahasa untuk email dan pengingat tenggat yang dikirim ke orang ini, serta layar yang dibuka undangannya. Perencana tetap mengikuti browser mereka.',
       'lang.default': 'Sama dengan perencana ({name})',
-      'person.language.aria': 'Bahasa email berikutnya untuk {email}',
+      'person.language.aria': 'Bahasa email dan pengingat untuk {email}',
       'e.invalid_language': 'Bahasa itu belum ada terjemahannya di sini.',
       'opt.viewer': 'Pembaca',
       'opt.editor': 'Penyunting',
@@ -654,6 +665,10 @@
       'e.link_failed': 'Akun sudah dibuat, tetapi tautan tidak bisa diterbitkan. Coba kirim lagi.',
       'account.title': 'Akunmu',
       'account.lede': '{email}, masuk sebagai {role}.',
+      'acct.lang.title': 'Bahasa email dan pengingat',
+      'acct.lang.body': 'Bahasa untuk email akun dan pengingat tenggat yang dikirim kepadamu. Perencana sendiri mengikuti browsermu atau bendera di atas.',
+      'acct.lang.label': 'Bahasa',
+      'acct.lang.saved': 'Tersimpan.',
       'chpw.title': 'Kata sandi',
       'chpw.body': 'Mengganti kata sandi akan mengeluarkan semua perangkat lain. Perangkat ini tetap masuk.',
       'chpw.current': 'Kata sandi saat ini',
@@ -1222,8 +1237,9 @@
     if (!tag || tag === LANG) return;
     LANG = tag;
     applyStrings();
-    // No second argument: keep whatever the admin had already picked.
+    // No second argument: keep whatever was already picked.
     fillLanguageChoice(byId('newUserLanguage'));
+    fillLanguageChoice(byId('accountLanguage'));
     renderAccountBar();
     render();
   });
@@ -1936,6 +1952,7 @@
   function activityValue(field, value) {
     if (value === null || value === undefined || value === '') return t('act.none');
     if (field === 'passwordHash') return t('act.hidden');
+    if (field === 'language' && LANGUAGE_NAMES[value]) return LANGUAGE_NAMES[value];
     if (value === true) return t('act.yes');
     if (value === false) return t('act.no');
     if (Array.isArray(value)) return value.length ? t('act.items', { n: value.length }) : t('act.none');
@@ -2058,6 +2075,10 @@
   // refusal carries the row as it now stands, so a concurrent edit costs a
   // redraw rather than a reload.
   function adoptPerson(next) {
+    if (user && user.id === next.id) {
+      user.language = next.language || null;
+      if (next.revision) user.revision = next.revision;
+    }
     for (var i = 0; i < people.length; i += 1) {
       if (people[i].id === next.id) { people[i] = next; drawPeople(); return; }
     }
@@ -2070,16 +2091,10 @@
     drawPeople();
   }
 
-  /* The languages a mail can be written in.
+  /* The languages account mail and reminders can be written in.
    *
-   * The first choice is "nothing chosen", and it names the language that
-   * means: an admin deciding whether to pick one needs to know what happens
-   * if they do not.
-   *
-   * The choice is about one mail and is kept nowhere — not on the account, and
-   * not here. What somebody reads is better learned from their own browser
-   * each time they arrive than fixed by whoever invited them, and their
-   * browser is theirs to change. */
+   * The first choice is "no override", and it names the deployment's default
+   * language so the reader knows what happens when nothing is picked. */
   function fillLanguageChoice(select, current) {
     if (!select) return;
     var keep = current === undefined ? select.value : (current || '');
@@ -2151,11 +2166,16 @@
      * account with no access: the server refuses it, and telling somebody to
      * turn access back on first is more use than a refusal. */
     if (p.status !== 'disabled') {
-      // The language of that link's mail, chosen when it is sent. It changes
-      // nothing by itself and saves nothing.
+      // Preferred language for account mail, reminder digests and push
+      // notifications. Saved on the account when changed, and passed along
+      // when sending a link.
       var lang = make('select', 'person-language');
       lang.setAttribute('aria-label', t('person.language.aria', { email: p.email }));
-      fillLanguageChoice(lang, null);
+      lang.setAttribute('data-act', 'language');
+      fillLanguageChoice(lang, p.language || '');
+      lang.addEventListener('change', function () {
+        patchPerson(p, { language: lang.value || null }, lang);
+      });
       acts.appendChild(lang);
       acts.appendChild(actButton(
         'invite',
@@ -2371,12 +2391,47 @@
   function renderAccount() {
     showPanel('panelAccount', t('account.title'),
       user ? t('account.lede', { email: user.email, role: roleWord(user.role) }) : '');
+    renderAccountLanguage();
     renderPasswordChange();
     show(byId('passkeySection'), PASSKEYS_OFFERED);
     say(byId('passkeyMsg'), '');
     if (PASSKEYS_OFFERED) loadPasskeys();
     registerCeremony.warm();
     renderReminders();
+  }
+
+  function renderAccountLanguage() {
+    var sel = byId('accountLanguage');
+    if (!sel) return;
+    fillLanguageChoice(sel, (user && user.language) || '');
+    sel.disabled = false;
+    say(byId('accountLanguageMsg'), '');
+  }
+
+  function bindAccountLanguage() {
+    var sel = byId('accountLanguage');
+    if (!sel) return;
+    var msg = byId('accountLanguageMsg');
+    sel.addEventListener('change', function () {
+      var next = sel.value || null;
+      sel.disabled = true;
+      say(msg, '');
+      request('PATCH', '/auth/me', { language: next }).then(function (res) {
+        sel.disabled = false;
+        if (res.status === 200 && res.body) {
+          if (user) {
+            user.language = res.body.language || null;
+            if (res.body.revision) user.revision = res.body.revision;
+          }
+          fillLanguageChoice(sel, res.body.language || '');
+          say(msg, t('acct.lang.saved'));
+          return;
+        }
+        if (signedOut(res)) { sessionEnded(); return; }
+        fillLanguageChoice(sel, (user && user.language) || '');
+        say(msg, problem(res, {}), true);
+      });
+    });
   }
 
   /* Changing the password you already know.
@@ -3025,8 +3080,10 @@
 
   applyStrings();
   fillLanguageChoice(byId('newUserLanguage'), null);
+  fillLanguageChoice(byId('accountLanguage'), null);
   bindLogin();
   bindSetPassword();
+  bindAccountLanguage();
   bindPasswordChange();
   bindAdmin();
   bindPasskeys();
