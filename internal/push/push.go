@@ -40,10 +40,13 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"os"
 	"strings"
+	"syscall"
 	"time"
 
 	webpush "github.com/SherClockHolmes/webpush-go"
@@ -156,6 +159,14 @@ type Notification struct {
 // Match it with errors.Is; it is the signal to delete the row.
 var ErrGone = errors.New("push: subscription no longer exists")
 
+// ErrBlockedAddress reports a push endpoint whose resolved IP address is
+// loopback, private, link-local, multicast, unspecified, or CGNAT (100.64/10).
+var ErrBlockedAddress = errors.New("push: destination address is not publicly routable")
+
+// cgnatPrefix is RFC 6598 shared address space (100.64.0.0/10), used by
+// carrier NAT and overlay networks such as Tailscale.
+var cgnatPrefix = netip.MustParsePrefix("100.64.0.0/10")
+
 const (
 	// maxPayloadBytes bounds the encrypted body. The real ceiling imposed by
 	// the push services is around 4 KB and webpush-go pads every message to a
@@ -186,12 +197,76 @@ type Sender struct {
 	client webpush.HTTPClient
 }
 
-// New builds a sender.
+// New builds a sender with an SSRF-hardened HTTP client that rejects
+// non-public IPs at connect time (closing DNS rebinding) and refuses HTTP
+// redirects (closing redirect-based SSRF and VAPID header leakage).
 func New(cfg Config) *Sender {
 	return &Sender{
 		cfg:    cfg,
-		client: &http.Client{Timeout: requestTimeout},
+		client: safeHTTPClient(),
 	}
+}
+
+// NewWithClient builds a sender using an explicit HTTP client. Intended for
+// tests that talk to a local httptest.Server on loopback.
+func NewWithClient(cfg Config, client webpush.HTTPClient) *Sender {
+	if client == nil {
+		client = safeHTTPClient()
+	}
+	return &Sender{
+		cfg:    cfg,
+		client: client,
+	}
+}
+
+func noRedirects(*http.Request, []*http.Request) error {
+	return http.ErrUseLastResponse
+}
+
+func safeHTTPClient() *http.Client {
+	dialer := &net.Dialer{
+		Timeout:   5 * time.Second,
+		KeepAlive: 30 * time.Second,
+		Control:   rejectPrivateControl,
+	}
+	var tr *http.Transport
+	if base, ok := http.DefaultTransport.(*http.Transport); ok {
+		tr = base.Clone()
+	} else {
+		tr = &http.Transport{}
+	}
+	tr.DialContext = dialer.DialContext
+	return &http.Client{
+		Timeout:       requestTimeout,
+		Transport:     tr,
+		CheckRedirect: noRedirects,
+	}
+}
+
+// rejectPrivateControl validates the resolved remote address right before the
+// OS connects the socket, closing DNS rebinding and IPv4-mapped IPv6 tricks.
+func rejectPrivateControl(_, address string, _ syscall.RawConn) error {
+	ap, err := netip.ParseAddrPort(address)
+	if err != nil {
+		return fmt.Errorf("%w: invalid address", ErrBlockedAddress)
+	}
+	if isBlockedAddr(ap.Addr()) {
+		return ErrBlockedAddress
+	}
+	return nil
+}
+
+func isBlockedAddr(addr netip.Addr) bool {
+	addr = addr.Unmap()
+	return !addr.IsValid() ||
+		addr.IsLoopback() ||
+		addr.IsPrivate() ||
+		addr.IsUnspecified() ||
+		addr.IsLinkLocalUnicast() ||
+		addr.IsLinkLocalMulticast() ||
+		addr.IsInterfaceLocalMulticast() ||
+		addr.IsMulticast() ||
+		cgnatPrefix.Contains(addr)
 }
 
 // Send delivers one notification to one device.

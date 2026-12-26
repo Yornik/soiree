@@ -7,12 +7,22 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"strings"
 	"sync"
 	"testing"
 
 	webpush "github.com/SherClockHolmes/webpush-go"
 )
+
+// newTestSender builds a sender that can reach local httptest servers while
+// keeping the production no-redirect policy active.
+func newTestSender(cfg Config) *Sender {
+	return NewWithClient(cfg, &http.Client{
+		Timeout:       requestTimeout,
+		CheckRedirect: noRedirects,
+	})
+}
 
 // Nothing in this package's tests may reach a real push service. Every
 // endpoint below is an httptest server on localhost: a suite that posted to
@@ -103,7 +113,7 @@ func testNotification() Notification {
 func TestAcceptedNotification(t *testing.T) {
 	svc, endpoint := newFakeService(t, http.StatusCreated)
 
-	if err := New(testConfig(t)).Send(t.Context(), testSubscription(t, endpoint), testNotification()); err != nil {
+	if err := newTestSender(testConfig(t)).Send(t.Context(), testSubscription(t, endpoint), testNotification()); err != nil {
 		t.Fatalf("Send() to a service that accepted it: %v", err)
 	}
 	if svc.count() != 1 {
@@ -127,7 +137,7 @@ func TestGoneIsPermanentAndEverythingElseIsNot(t *testing.T) {
 
 	for _, status := range permanent {
 		svc, endpoint := newFakeService(t, status)
-		err := New(testConfig(t)).Send(t.Context(), testSubscription(t, endpoint), testNotification())
+		err := newTestSender(testConfig(t)).Send(t.Context(), testSubscription(t, endpoint), testNotification())
 		if !errors.Is(err, ErrGone) {
 			t.Errorf("a %d must report ErrGone so the caller deletes the row, got %v", status, err)
 		}
@@ -138,7 +148,7 @@ func TestGoneIsPermanentAndEverythingElseIsNot(t *testing.T) {
 
 	for _, status := range transient {
 		_, endpoint := newFakeService(t, status)
-		err := New(testConfig(t)).Send(t.Context(), testSubscription(t, endpoint), testNotification())
+		err := newTestSender(testConfig(t)).Send(t.Context(), testSubscription(t, endpoint), testNotification())
 		switch {
 		case err == nil:
 			t.Errorf("a %d was reported as success", status)
@@ -154,7 +164,7 @@ func TestAnUnreachableServiceIsTransient(t *testing.T) {
 	// Port 1 on the loopback: nothing is listening, and nothing can be.
 	const dead = "https://127.0.0.1:1/push/AdaPhone"
 
-	err := New(testConfig(t)).Send(t.Context(), testSubscription(t, dead), testNotification())
+	err := newTestSender(testConfig(t)).Send(t.Context(), testSubscription(t, dead), testNotification())
 	if err == nil {
 		t.Fatal("a refused connection was reported as success")
 	}
@@ -177,7 +187,7 @@ func TestSubjectAcceptsBothFormsOfMailto(t *testing.T) {
 		cfg := testConfig(t)
 		cfg.Subject = subject
 
-		if err := New(cfg).Send(t.Context(), testSubscription(t, endpoint), testNotification()); err != nil {
+		if err := newTestSender(cfg).Send(t.Context(), testSubscription(t, endpoint), testNotification()); err != nil {
 			t.Fatalf("Send() with subject %q: %v", subject, err)
 		}
 		if got := vapidSubject(t, svc.header()); got != "mailto:ada@example.test" {
@@ -193,7 +203,7 @@ func TestAnHTTPSSubjectIsLeftAlone(t *testing.T) {
 	cfg := testConfig(t)
 	cfg.Subject = url
 
-	if err := New(cfg).Send(t.Context(), testSubscription(t, endpoint), testNotification()); err != nil {
+	if err := newTestSender(cfg).Send(t.Context(), testSubscription(t, endpoint), testNotification()); err != nil {
 		t.Fatalf("Send(): %v", err)
 	}
 	if got := vapidSubject(t, svc.header()); got != url {
@@ -307,6 +317,85 @@ func TestNotificationWireShape(t *testing.T) {
 	for _, field := range []string{"title", "body", "url", "tag"} {
 		if _, ok := m[field]; !ok {
 			t.Errorf("the notification payload has no %q field: %s", field, raw)
+		}
+	}
+}
+
+// The default production sender must refuse non-public IPs at connect time so a
+// hostname pointing at loopback, RFC 1918, metadata, or CGNAT (Tailscale) space
+// cannot be reached via DNS rebinding.
+func TestProductionSenderBlocksLoopbackAtDialTime(t *testing.T) {
+	svc, endpoint := newFakeService(t, http.StatusCreated)
+
+	err := New(testConfig(t)).Send(t.Context(), testSubscription(t, endpoint), testNotification())
+	if !errors.Is(err, ErrBlockedAddress) {
+		t.Fatalf("New().Send() to loopback = %v, want ErrBlockedAddress", err)
+	}
+	if svc.count() != 0 {
+		t.Errorf("loopback push service was contacted %d times, want 0", svc.count())
+	}
+}
+
+// A push service must never bounce the sender (and its VAPID Authorization
+// header) onto a second host via a 3xx redirect.
+func TestSenderDoesNotFollowRedirects(t *testing.T) {
+	var targetHits int
+	target := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		targetHits++
+		w.WriteHeader(http.StatusCreated)
+	}))
+	t.Cleanup(target.Close)
+
+	redirector := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, target.URL+"/internal", http.StatusFound)
+	}))
+	t.Cleanup(redirector.Close)
+
+	err := newTestSender(testConfig(t)).Send(t.Context(), testSubscription(t, redirector.URL+"/push/AdaPhone"), testNotification())
+	if err == nil {
+		t.Fatal("a 302 redirect was reported as success")
+	}
+	if errors.Is(err, ErrGone) {
+		t.Errorf("a 302 redirect was treated as ErrGone: %v", err)
+	}
+	if targetHits != 0 {
+		t.Errorf("redirect target was contacted %d times, want 0", targetHits)
+	}
+}
+
+func TestIsBlockedAddr(t *testing.T) {
+	blocked := []string{
+		"127.0.0.1",
+		"::1",
+		"10.0.0.5",
+		"172.16.0.1",
+		"192.168.1.7",
+		"169.254.169.254",
+		"100.64.0.1",
+		"100.100.100.100",
+		"::ffff:10.0.0.5",
+		"::ffff:100.64.0.9",
+		"fc00::1",
+		"fe80::1",
+		"0.0.0.0",
+		"224.0.0.1",
+	}
+	for _, raw := range blocked {
+		addr := netip.MustParseAddr(raw)
+		if !isBlockedAddr(addr) {
+			t.Errorf("isBlockedAddr(%q) = false, want true", raw)
+		}
+	}
+
+	allowed := []string{
+		"142.250.190.78",
+		"198.51.100.7",
+		"2606:4700:4700::1111",
+	}
+	for _, raw := range allowed {
+		addr := netip.MustParseAddr(raw)
+		if isBlockedAddr(addr) {
+			t.Errorf("isBlockedAddr(%q) = true, want false", raw)
 		}
 	}
 }

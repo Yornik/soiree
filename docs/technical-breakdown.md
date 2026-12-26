@@ -149,10 +149,13 @@ flowchart TB
 
 ## 5. Security model
 
+Read [docs/security-design.md](security-design.md) for the full threat model, verified control inventory, audit log, and residual-risk checklist.
+
 - **Strict CSP:** Default header is `default-src 'self'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'; object-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'` (plus the S3 origin in `connect-src` when attachments are configured). No inline scripts, no inline `style=""` attributes, and no external CDNs. Verified in headless Chromium by `e2e/tests/csp.spec.js`.
-- **Authentication:** Passwords use Argon2id (minimum 12 characters, maximum 1024 bytes). Sessions use `HttpOnly`, `SameSite=Lax`, `Secure` cookies with 7-day idle timeout and 30-day absolute expiry. WebAuthn passkeys activate automatically when `SOIREE_BASE_URL` provides a valid domain.
+- **Authentication:** Passwords use Argon2id (minimum 12 characters, maximum 1024 bytes). Sessions use `HttpOnly`, `SameSite=Lax`, `Secure` cookies with 7-day idle timeout and 30-day absolute expiry. WebAuthn passkeys activate automatically when `SOIREE_BASE_URL` provides a valid domain, and registering a new passkey on a session older than 15 minutes requires confirming the current password or signing in again.
 - **Authorization:** Middleware wraps the entire `/api/v1` subtree. Viewers have read-only access; editors can modify plan data; only administrators can manage accounts and read the activity feed.
 - **Anti-enumeration and rate limiting:** Login and password-reset endpoints perform constant-work fallbacks and separate per-IP and per-account token buckets.
+- **Web Push SSRF protection:** Subscribe-time checks reject `localhost` and non-public IP literals (including CGNAT `100.64.0.0/10`). Send-time delivery validates resolved IPs in `net.Dialer.Control` before connecting and disables HTTP redirects.
 - **Direct S3 attachments:** The server never proxies uploaded files. It signs time-limited PUT/GET URLs with exact size bounds and serves downloads using a strict inline allow-list (images and PDF inline; all other types forced as attachment downloads).
 - **No search indexing:** With `SOIREE_ALLOW_INDEXING=false` (default), every response includes `X-Robots-Tag: noindex, nofollow` and `/robots.txt` disallows all crawlers.
 

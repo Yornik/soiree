@@ -660,6 +660,10 @@
           <label for="passkeyLabel" data-i18n-auth="pk.name">Name this device</label>
           <input type="text" id="passkeyLabel" maxlength="64" placeholder="Phone" data-i18n-auth-placeholder="pk.placeholder">
         </div>
+        <div class="auth-field" id="passkeyPasswordWrap" hidden>
+          <label for="passkeyCurrentPassword" data-i18n-auth="pk.reauth.label">Current password</label>
+          <input type="password" id="passkeyCurrentPassword" autocomplete="current-password">
+        </div>
         <button class="add-row-btn" type="submit" id="passkeyAdd" data-i18n-auth="pk.add">Add a passkey</button>
       </form>
       <p class="auth-msg" id="passkeyMsg" role="status" aria-live="polite"></p>

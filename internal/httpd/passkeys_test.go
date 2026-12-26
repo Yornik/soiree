@@ -1641,3 +1641,64 @@ func TestReportingARefusalIsBoundedAndSpendsNoLoginAttempts(t *testing.T) {
 	}
 	f.login(t, "ada@example.test", goodPassword)
 }
+
+// A browser left open past passkeyReauthWindow cannot mint a persistent passkey
+// without re-confirming the current password, while a fresh sign-in (or a stale
+// session that provides the right password) succeeds.
+func TestPasskeyRegistrationRequiresReauthOnStaleSession(t *testing.T) {
+	f := newPasskeyFixture(t)
+	f.seed(t, "ada@example.test", store.RoleEditor, goodPassword)
+
+	// Mint the session in the past so it is still valid (well inside the 7-day
+	// idle window) but older than passkeyReauthWindow.
+	staleNow := time.Now().Add(passkeyReauthWindow + time.Minute)
+	cookie := f.login(t, "ada@example.test", goodPassword)
+	f.a.now = func() time.Time { return staleNow }
+
+	device := newSoftAuthenticator(t, "ada-stale-laptop")
+
+	begin := func() string {
+		t.Helper()
+		rec := f.do(t, http.MethodPost, "/api/v1/auth/passkeys/register/begin", nil, cookie)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("register/begin: status %d, body %s", rec.Code, rec.Body)
+		}
+		return decodeTestBody[creationOptions](t, rec).PublicKey.Challenge
+	}
+
+	// 1. Stale session without currentPassword -> 403 reauth_required, no passkey saved.
+	ch := begin()
+	rec := f.do(t, http.MethodPost, "/api/v1/auth/passkeys/register/finish", map[string]any{
+		"label":      "stolen laptop",
+		"credential": device.register(t, ch, passkeyOrigin),
+	}, cookie)
+	if rec.Code != http.StatusForbidden {
+		t.Fatalf("stale register/finish without password = %d (%s), want 403", rec.Code, rec.Body)
+	}
+	if errCode := errorCode(t, rec); errCode != "reauth_required" {
+		t.Errorf("stale error code = %q, want reauth_required", errCode)
+	}
+
+	// 2. Stale session with wrong currentPassword -> 401 invalid_credentials.
+	rec = f.do(t, http.MethodPost, "/api/v1/auth/passkeys/register/finish", map[string]any{
+		"label":           "wrong password",
+		"credential":      device.register(t, ch, passkeyOrigin),
+		"currentPassword": "definitely not ada's password",
+	}, cookie)
+	if rec.Code != http.StatusUnauthorized {
+		t.Fatalf("stale register/finish with wrong password = %d (%s), want 401", rec.Code, rec.Body)
+	}
+	if errCode := errorCode(t, rec); errCode != "invalid_credentials" {
+		t.Errorf("wrong-password error code = %q, want invalid_credentials", errCode)
+	}
+
+	// 3. Stale session with valid currentPassword -> 201 Created (same unconsumed challenge still works).
+	rec = f.do(t, http.MethodPost, "/api/v1/auth/passkeys/register/finish", map[string]any{
+		"label":           "confirmed laptop",
+		"credential":      device.register(t, ch, passkeyOrigin),
+		"currentPassword": goodPassword,
+	}, cookie)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("stale register/finish with valid password = %d (%s), want 201", rec.Code, rec.Body)
+	}
+}
