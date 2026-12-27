@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.9.2](https://github.com/Yornik/soiree/compare/v1.9.1...v1.9.2) (2026-12-27)
+
+
+### Bug Fixes
+
+* **deps:** update module github.com/jackc/pgx/v5 to v5.14.1 ([#177](https://github.com/Yornik/soiree/issues/177)) ([5263f0d](https://github.com/Yornik/soiree/commit/5263f0d30e35ac504f175f0190e7c6012a051ed3))
+
 ## [1.9.1](https://github.com/Yornik/soiree/compare/v1.9.0...v1.9.1) (2026-12-27)
 
 
