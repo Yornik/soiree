@@ -338,10 +338,13 @@
       'b.gripcol': 'Drag to resize column',
       'b.griprow': 'Drag to resize row',
       'b.badnumber': 'That is not a figure this can read, so the plan still has the last one that was. Digits, with a point or a comma for the decimal.',
+      'sp.toggle': 'Track who pays each line',
       'sl.title': 'Who’s covering what',
       'sl.even': 'Split shared lines evenly between their sponsors',
       'k.task': 'Task',
       'k.owner': 'Owner',
+      'k.unassigned': 'Unassigned',
+      'k.customOwner': '{a} (unlinked)',
       'k.due': 'Due date',
       'k.status': 'Status',
       'k.all': 'All',
@@ -550,10 +553,13 @@
       'b.gripcol': 'Sleep om de kolom breder te maken',
       'b.griprow': 'Sleep om de rij hoger te maken',
       'b.badnumber': 'Dat is geen getal dat hier gelezen kan worden; de planner houdt het laatste dat dat wel was. Cijfers, met een punt of een komma als decimaalteken.',
+      'sp.toggle': 'Bijhouden wie elke regel betaalt',
       'sl.title': 'Wie betaalt wat',
       'sl.even': 'Gedeelde posten gelijk verdelen over de bijdragers',
       'k.task': 'Taak',
       'k.owner': 'Wie',
+      'k.unassigned': 'Niet toegewezen',
+      'k.customOwner': '{a} (niet gekoppeld)',
       'k.due': 'Deadline',
       'k.status': 'Status',
       'k.all': 'Alles',
@@ -761,10 +767,13 @@
       'b.gripcol': 'Seret untuk mengubah lebar kolom',
       'b.griprow': 'Seret untuk mengubah tinggi baris',
       'b.badnumber': 'Angka itu tidak bisa dibaca, jadi perencana masih memakai angka terakhir yang bisa dibaca. Gunakan angka, dengan titik atau koma sebagai tanda desimal.',
+      'sp.toggle': 'Catat siapa yang membayar',
       'sl.title': 'Siapa menanggung apa',
       'sl.even': 'Bagi rata biaya patungan di antara penyumbangnya',
       'k.task': 'Tugas',
       'k.owner': 'Siapa',
+      'k.unassigned': 'Belum ditugaskan',
+      'k.customOwner': '{a} (tidak terhubung)',
       'k.due': 'Tenggat',
       'k.status': 'Status',
       'k.all': 'Semua',
@@ -990,6 +999,7 @@
       inflationPct: 0,
       fxRate: 0,
       splitEvenly: false,
+      sponsorsEnabled: true,
       // Set once, by hand, from the archive banner. It has no column behind
       // it, so in database mode it is a fact about this browser and not about
       // the event: the lock is a guard against editing the record by
@@ -1372,6 +1382,7 @@
     // kept by hand from a copy that predates the name.
     if (typeof s.fxRate !== 'number') s.fxRate = Number(s.eurRate) || 0;
     if (typeof s.splitEvenly !== 'boolean') s.splitEvenly = false;
+    if (typeof s.sponsorsEnabled !== 'boolean') s.sponsorsEnabled = true;
     if (typeof s.reopened !== 'boolean') s.reopened = false;
     if (!Array.isArray(s.colWidths) || s.colWidths.length !== DEFAULT_COL_WIDTHS.length) {
       s.colWidths = DEFAULT_COL_WIDTHS.slice();
@@ -1388,7 +1399,10 @@
     // Sponsors first: the attribution filter below keeps the ids they have by
     // then, and one minted after it would have every line stripped off it.
     s.sponsors.forEach(function (sp) { if (!sp.id) sp.id = uid('s'); });
-    s.tasks.forEach(function (k) { if (!k.id) k.id = uid('t'); });
+    s.tasks.forEach(function (k) {
+      if (!k.id) k.id = uid('t');
+      if (typeof k.ownerUserId !== 'string') k.ownerUserId = k.ownerUserId ? String(k.ownerUserId) : '';
+    });
     s.budgetItems.forEach(function (i, at) {
       if (!i.id) i.id = uid('b');
       if (typeof i.position !== 'number') i.position = positionFor(i.id, at);
@@ -1549,6 +1563,17 @@
       copy: function (v) { return v; }
     };
   }
+  // A nullable foreign-key UUID, stored as '' in local state and null on the wire.
+  function nullableIdField(name) {
+    return {
+      name: name,
+      canon: function (r) { return r[name] || ''; },
+      wire: function (r) { return r[name] || null; },
+      read: function (v) { return v == null ? '' : String(v); },
+      copy: function (v) { return v; }
+    };
+  }
+
   // A list of ids, order-insensitive, read through the optimistic-id map so a
   // row still holding a local sponsor id compares equal to the shadow entry
   // that already holds the server's uuid for it.
@@ -1616,7 +1641,7 @@
     },
     {
       key: 'tasks', route: 'tasks', entity: 'tasks', container: 'tasksBody',
-      fields: [textField('name'), textField('owner'), dateField('due'), textField('status')],
+      fields: [textField('name'), textField('owner'), nullableIdField('ownerUserId'), dateField('due'), textField('status')],
       render: function () { renderTasksTable(); renderOverview(); }
     },
     {
@@ -1635,9 +1660,16 @@
     key: 'settings', route: 'settings', entity: 'settings', singleton: true, container: 'panel-budget',
     fields: [
       moneyField('ceiling'), numberField('inflationPct'),
-      numberField('fxRate'), boolField('splitEvenly')
+      numberField('fxRate'), boolField('splitEvenly'), boolField('sponsorsEnabled')
     ],
-    render: function () { renderSettingsInputs(); renderBudgetTotals(); renderOverview(); }
+    render: function () {
+      renderSettingsInputs();
+      applySponsorsVisibility();
+      applyColWidths();
+      renderBudgetTotals();
+      renderOverview();
+      emitV2Rendered('budget');
+    }
   };
 
   // Table name -> the descriptor that draws it, for reading the change feed.
@@ -2692,6 +2724,31 @@
   // NotifiablePushSubscriptions), so an offer made to anybody else is an offer
   // of something that will never arrive.
   var sessionRole = '';
+  var plannerPeople = [];
+  var peopleRequestId = 0;
+
+  function loadPlannerPeople() {
+    if (!sessionRole) {
+      plannerPeople = [];
+      return;
+    }
+    var reqId = ++peopleRequestId;
+    fetch('/api/v1/people', {
+      credentials: 'same-origin',
+      headers: { Accept: 'application/json' }
+    }).then(function (r) {
+      if (!r.ok) return null;
+      return r.json();
+    }).then(function (data) {
+      if (reqId !== peopleRequestId || !data || !Array.isArray(data.people)) return;
+      plannerPeople = data.people.slice();
+      renderTasksTable();
+    }).catch(function () {});
+  }
+
+  document.addEventListener('soiree:people-changed', function () {
+    if (sessionRole) loadPlannerPeople();
+  });
 
   document.addEventListener('soiree:session', function (e) {
     var signedIn = !!(e && e.detail && e.detail.signedIn);
@@ -2704,6 +2761,7 @@
     // nothing else writes at, for a name.
     if (signedIn && e.detail.event && useEventDetails(e.detail.event)) renderAll();
     if (!signedIn) {
+      plannerPeople = [];
       // Only once there is something to halt. Before the first plan arrives
       // this is the ordinary "nobody is signed in yet" and connect() is
       // already holding.
@@ -2711,6 +2769,8 @@
       if (e && e.detail && e.detail.reason === 'signout') forgetPlan();
       return;
     }
+
+    loadPlannerPeople();
 
     // Back. Rows parked by a refusal are released, because who is asking is
     // exactly what changed: an editor signing in where a viewer was is a
@@ -4669,6 +4729,27 @@
     renderSplit();
   });
 
+  var sponsorsToggle = document.getElementById('sponsorsEnabled');
+  function sponsorsEnabled() {
+    return state.sponsorsEnabled !== false;
+  }
+  function applySponsorsVisibility() {
+    var on = sponsorsEnabled();
+    document.body.classList.toggle('sponsors-off', !on);
+    if (sponsorsToggle) sponsorsToggle.checked = on;
+  }
+  if (sponsorsToggle) {
+    sponsorsToggle.addEventListener('change', function () {
+      state.sponsorsEnabled = sponsorsToggle.checked;
+      applySponsorsVisibility();
+      applyColWidths();
+      save();
+      renderBudgetTotals();
+      renderOverview();
+      emitV2Rendered('budget');
+    });
+  }
+
   function renderSplit() {
     var groups = {};
     var order = [];
@@ -5601,13 +5682,19 @@
     var cols = document.getElementById('budgetCols');
     cols.innerHTML = '';
     var total = 0;
-    state.colWidths.forEach(function (w) {
+    var showSponsors = sponsorsEnabled();
+    state.colWidths.forEach(function (w, idx) {
       var col = document.createElement('col');
-      col.style.width = w + 'px';
+      if (idx === 6 && !showSponsors) {
+        col.style.display = 'none';
+      } else {
+        col.style.width = w + 'px';
+        total += w;
+      }
       cols.appendChild(col);
-      total += w;
     });
-    document.getElementById('budgetTable').style.width = total + 'px';
+    var tbl = document.getElementById('budgetTable');
+    tbl.style.width = 'max(100%, ' + total + 'px)';
     // A narrower column wraps a name onto more lines, a wider one onto fewer.
     fitBudgetText();
   }
@@ -6303,16 +6390,66 @@
       tdName.appendChild(nameInput);
 
       var tdOwner = document.createElement('td');
-      var ownerInput = document.createElement('input');
-      ownerInput.type = 'text';
-      ownerInput.setAttribute('aria-label', t('k.owner'));
-      ownerInput.value = task.owner || '';
-      ownerInput.addEventListener('input', function () {
-        task.owner = ownerInput.value;
-        save();
-        renderOverview();
-      });
-      tdOwner.appendChild(ownerInput);
+      if (plannerPeople.length > 0) {
+        var ownerSelect = document.createElement('select');
+        ownerSelect.className = 'owner-select';
+        ownerSelect.setAttribute('aria-label', t('k.owner'));
+        var optNone = document.createElement('option');
+        optNone.value = '';
+        optNone.textContent = t('k.unassigned');
+        ownerSelect.appendChild(optNone);
+
+        var matched = false;
+        plannerPeople.forEach(function (person) {
+          var opt = document.createElement('option');
+          opt.value = person.id;
+          opt.textContent = person.email;
+          if (task.ownerUserId && task.ownerUserId === person.id) {
+            opt.selected = true;
+            matched = true;
+          }
+          ownerSelect.appendChild(opt);
+        });
+        if (!matched && task.owner) {
+          var optLegacy = document.createElement('option');
+          optLegacy.value = '__legacy__';
+          optLegacy.textContent = t('k.customOwner', { a: task.owner });
+          optLegacy.selected = true;
+          ownerSelect.appendChild(optLegacy);
+        }
+        ownerSelect.addEventListener('change', function () {
+          var val = ownerSelect.value;
+          if (!val) {
+            task.ownerUserId = '';
+            task.owner = '';
+          } else if (val !== '__legacy__') {
+            var person = null;
+            for (var pi = 0; pi < plannerPeople.length; pi++) {
+              if (plannerPeople[pi].id === val) { person = plannerPeople[pi]; break; }
+            }
+            if (person) {
+              task.ownerUserId = person.id;
+              task.owner = person.email;
+            }
+          }
+          save();
+          renderOverview();
+          emitV2Rendered('tasks');
+        });
+        tdOwner.appendChild(ownerSelect);
+      } else {
+        var ownerInput = document.createElement('input');
+        ownerInput.type = 'text';
+        ownerInput.setAttribute('aria-label', t('k.owner'));
+        ownerInput.value = task.owner || '';
+        ownerInput.addEventListener('input', function () {
+          task.owner = ownerInput.value;
+          task.ownerUserId = '';
+          save();
+          renderOverview();
+        });
+        tdOwner.appendChild(ownerInput);
+      }
 
       var tdDue = document.createElement('td');
       var dueInput = document.createElement('input');
@@ -6394,7 +6531,7 @@
   }
 
   document.getElementById('addTaskRow').addEventListener('click', function () {
-    state.tasks.push({ id: uid('t'), name: '', owner: '', due: '', status: 'not-started' });
+    state.tasks.push({ id: uid('t'), name: '', owner: '', ownerUserId: '', due: '', status: 'not-started' });
     save();
     setFilter('all');
     renderOverview();
@@ -6435,6 +6572,7 @@
     inflationInput.value = state.inflationPct;
     rateInput.value = state.fxRate || '';
     splitToggle.checked = !!state.splitEvenly;
+    applySponsorsVisibility();
     // Everything written above is a figure by construction, so none of these
     // is still the one that could not be read. A grid cell loses that mark
     // with the row rebuilt around it; these three outlive every render, and
@@ -6447,6 +6585,7 @@
 
   function renderAll() {
     renderSettingsInputs();
+    applySponsorsVisibility();
     syncEmptyState();
     renderSponsors();
     applyColWidths();
@@ -7043,6 +7182,8 @@
     getState: function () { return state; },
     getTotals: totals,
     getSponsors: function () { return state.sponsors || []; },
+    isSponsorsEnabled: sponsorsEnabled,
+    getPeople: function () { return plannerPeople.slice(); },
     sponsorCode: sponsorCode,
     sponsorLabel: sponsorLabel,
     sponsorAmounts: sponsorAmounts,
@@ -7079,6 +7220,45 @@
           save();
           renderTasksTable();
           renderOverview();
+          return true;
+        }
+      }
+      return false;
+    },
+    createTask: function (fields) {
+      if (editingLocked) return null;
+      var f = fields || {};
+      var status = (f.status === 'in-progress' || f.status === 'done') ? f.status : 'not-started';
+      var task = {
+        id: uid('t'),
+        name: String(f.name || '').trim(),
+        owner: String(f.owner || '').trim(),
+        ownerUserId: f.ownerUserId ? String(f.ownerUserId) : '',
+        due: String(f.due || ''),
+        status: status
+      };
+      state.tasks.push(task);
+      save();
+      renderTasksTable();
+      renderOverview();
+      if (task.due) offerPush();
+      return task;
+    },
+    updateTask: function (taskId, fields) {
+      if (editingLocked) return false;
+      var f = fields || {};
+      for (var i = 0; i < state.tasks.length; i++) {
+        if (state.tasks[i].id === taskId) {
+          var row = state.tasks[i];
+          if (Object.prototype.hasOwnProperty.call(f, 'name')) row.name = String(f.name || '').trim();
+          if (Object.prototype.hasOwnProperty.call(f, 'owner')) row.owner = String(f.owner || '').trim();
+          if (Object.prototype.hasOwnProperty.call(f, 'ownerUserId')) row.ownerUserId = f.ownerUserId ? String(f.ownerUserId) : '';
+          if (Object.prototype.hasOwnProperty.call(f, 'due')) row.due = String(f.due || '');
+          if (f.status === 'not-started' || f.status === 'in-progress' || f.status === 'done') row.status = f.status;
+          save();
+          renderTasksTable();
+          renderOverview();
+          if (row.due) offerPush();
           return true;
         }
       }

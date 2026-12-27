@@ -516,6 +516,10 @@ func writeStoreError[T any](w http.ResponseWriter, r *http.Request, e entity[T],
 		writeError(w, http.StatusNotFound, errNotFound, "no such row")
 		return
 	}
+	if errors.Is(err, store.ErrInvalidInput) {
+		writeError(w, http.StatusBadRequest, errBadRequest, err.Error())
+		return
+	}
 	if status, code, message, ok := constraintError(err); ok {
 		logDataException(r, err)
 		writeError(w, status, code, message)

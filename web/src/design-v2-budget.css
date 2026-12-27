@@ -32,7 +32,24 @@
     color: var(--ink-2);
   }
 
-  :root[data-design="modern"] #panel-budget .settings-row .field input {
+  :root[data-design="modern"] #panel-budget .settings-row .field-toggle .field-toggle-label {
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+  }
+
+  :root[data-design="modern"] #panel-budget .settings-row .field-toggle .toggle-switch {
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--ink);
+    min-height: 36px;
+  }
+
+  :root[data-design="modern"] #panel-budget .settings-row .field input:not([type="checkbox"]) {
     width: 196px;
     background: var(--surface-2);
     border: 1px solid var(--rule-mid);
@@ -737,11 +754,13 @@
       flex: 1 1 130px;
     }
 
-    :root[data-design="modern"] #panel-budget .settings-row .field:first-child {
+    :root[data-design="modern"] #panel-budget .settings-row .field:first-child,
+    :root[data-design="modern"] #panel-budget .settings-row .field-toggle {
       flex: 1 1 100%;
+      margin-left: 0;
     }
 
-    :root[data-design="modern"] #panel-budget .settings-row .field input,
+    :root[data-design="modern"] #panel-budget .settings-row .field input:not([type="checkbox"]),
     :root[data-design="modern"] #panel-budget .settings-row .field input.narrow {
       width: 100%;
     }
@@ -911,10 +930,10 @@
     font: inherit;
     font-size: 11px;
     padding: 1px 7px;
-    border: 1px solid var(--v2-border, var(--line));
-    border-radius: 3px;
-    background: var(--v2-surface-2, var(--bg));
-    color: var(--ink-muted, var(--muted));
+    border: 1px solid var(--rule-mid);
+    border-radius: var(--radius-sm, 4px);
+    background: var(--surface-2);
+    color: var(--ink-2);
     cursor: pointer;
   }
 

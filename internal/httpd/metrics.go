@@ -209,6 +209,7 @@ var apiRoutes = map[string]string{
 	"programme-entries": "api-programme-entries",
 	"auth":              "api-auth",
 	"users":             "api-users",
+	"people":            "api-people",
 	"attachments":       "api-attachments",
 	"push":              "api-push",
 	"activity":          "api-activity",

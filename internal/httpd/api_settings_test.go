@@ -405,3 +405,47 @@ func TestSettingsMetricsRouteLabel(t *testing.T) {
 		t.Error("raw API paths leaked into the route label")
 	}
 }
+
+// TestSettingsSponsorsToggle verifies that sponsorsEnabled defaults to true,
+// toggles cleanly without disturbing budgeting knobs, and refuses null/non-bool.
+func TestSettingsSponsorsToggle(t *testing.T) {
+	h, _ := newAPIServer(t)
+
+	initial := settingsRow(t, h)
+	if !boolean(t, initial, "sponsorsEnabled") {
+		t.Fatal("sponsorsEnabled = false on a fresh plan, want true")
+	}
+
+	res := call(t, h, http.MethodPatch, "/api/v1/settings",
+		`{"revision":1,"ceiling":"15000.00","sponsorsEnabled":false}`)
+	if res.status != http.StatusOK {
+		t.Fatalf("PATCH disable sponsors -> %d\n%s", res.status, res.body)
+	}
+	row := decode(t, res)
+	if boolean(t, row, "sponsorsEnabled") {
+		t.Error("sponsorsEnabled = true after PATCH false")
+	}
+	if got := str(t, row, "ceiling"); got != "15000.00" {
+		t.Errorf("ceiling = %q, want 15000.00 kept alongside sponsorsEnabled=false", got)
+	}
+
+	// Re-enabling preserves budget settings too.
+	res = call(t, h, http.MethodPatch, "/api/v1/settings", `{"revision":2,"sponsorsEnabled":true}`)
+	if res.status != http.StatusOK {
+		t.Fatalf("PATCH enable sponsors -> %d\n%s", res.status, res.body)
+	}
+	if !boolean(t, decode(t, res), "sponsorsEnabled") {
+		t.Error("sponsorsEnabled = false after PATCH true")
+	}
+
+	// Null and wrong types are refused.
+	for _, body := range []string{
+		`{"revision":3,"sponsorsEnabled":null}`,
+		`{"revision":3,"sponsorsEnabled":"no"}`,
+	} {
+		bad := call(t, h, http.MethodPatch, "/api/v1/settings", body)
+		if bad.status != http.StatusBadRequest {
+			t.Errorf("PATCH %s -> %d, want 400", body, bad.status)
+		}
+	}
+}

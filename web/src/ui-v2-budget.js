@@ -489,7 +489,11 @@
 
     // Sponsor chips built dynamically from v2.getSponsors().
     var sponsors = v2.getSponsors();
-    var showSponsors = sponsors.length > 0 || sponsorFilter !== 'all';
+    var sponsorsOn = !v2.isSponsorsEnabled || v2.isSponsorsEnabled();
+    if (!sponsorsOn && sponsorFilter !== 'all') {
+      sponsorFilter = 'all';
+    }
+    var showSponsors = sponsorsOn && (sponsors.length > 0 || sponsorFilter !== 'all');
     sponsorGroup.hidden = !showSponsors;
     filterSep.hidden = !showSponsors;
 

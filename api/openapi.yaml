@@ -760,6 +760,31 @@ paths:
   # Accounts
   ############################################################################
 
+  /people:
+    get:
+      tags: [accounts]
+      operationId: listPeople
+      summary: List planner accounts that can own tasks.
+      description: |
+        Any signed-in account (admin, editor or viewer) can call this. Returns
+        active and invited accounts ordered by address; disabled accounts are
+        omitted.
+      responses:
+        '200':
+          description: Active and invited planner accounts.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [people]
+                properties:
+                  people:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Person'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
   /users:
     get:
       tags: [accounts]
@@ -3024,7 +3049,7 @@ components:
       type: object
       description: |
         The settings of the plan. There is one row.
-      required: [ceiling, inflationPct, fxRate, splitEvenly, revision, updatedAt]
+      required: [ceiling, inflationPct, fxRate, splitEvenly, sponsorsEnabled, revision, updatedAt]
       properties:
         ceiling:
           allOf: [{ $ref: '#/components/schemas/Money' }]
@@ -3049,6 +3074,12 @@ components:
 
             The total of one sponsor always divides a shared line, whatever
             this says.
+        sponsorsEnabled:
+          type: boolean
+          description: |
+            `true` shows sponsor tracking (sponsors list, per-item attribution
+            and cost split). `false` hides sponsor UI without deleting sponsor
+            records.
         revision: { $ref: '#/components/schemas/Revision' }
         updatedAt:
           type: string
@@ -3076,6 +3107,8 @@ components:
           type: number
           format: double
         splitEvenly:
+          type: boolean
+        sponsorsEnabled:
           type: boolean
 
     Phase:
@@ -3342,15 +3375,22 @@ components:
     Task:
       type: object
       description: One task on the plan.
-      required: [id, name, owner, due, status, position, revision, updatedAt, updatedBy]
+      required: [id, name, owner, ownerUserId, due, status, position, revision, updatedAt, updatedBy]
       properties:
         id: { $ref: '#/components/schemas/Id' }
         name: { type: string }
         owner:
           type: string
           description: |
-            The person who holds this task, as free text. This is not an
-            account.
+            Display label for the person who holds this task. Mirrors the
+            linked account's address when `ownerUserId` is set, or holds free
+            text otherwise.
+        ownerUserId:
+          type: [string, 'null']
+          format: uuid
+          description: |
+            The planner account assigned to this task, or `null` when
+            unassigned or holding free text.
         due:
           oneOf:
             - { $ref: '#/components/schemas/CivilDate' }
@@ -3394,6 +3434,9 @@ components:
           description: Accepted and dropped. The session names the account.
         name: { type: string }
         owner: { type: string }
+        ownerUserId:
+          type: [string, 'null']
+          format: uuid
         due:
           oneOf:
             - { $ref: '#/components/schemas/CivilDate' }
@@ -3443,6 +3486,16 @@ components:
     ########################################################################
     # Accounts
     ########################################################################
+
+    Person:
+      type: object
+      description: A planner account that can be assigned a task.
+      required: [id, email, role, status]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        email: { type: string, format: email }
+        role: { $ref: '#/components/schemas/Role' }
+        status: { $ref: '#/components/schemas/UserStatus' }
 
     User:
       type: object

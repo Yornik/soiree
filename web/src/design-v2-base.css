@@ -218,7 +218,8 @@
   /* On Budget and Tasks tabs, collapse the tall masthead into the slim
      context strip so tables and controls start immediately above the fold. */
   :root[data-design="modern"] body[data-active-tab="budget"] .masthead,
-  :root[data-design="modern"] body[data-active-tab="tasks"] .masthead {
+  :root[data-design="modern"] body[data-active-tab="tasks"] .masthead,
+  :root[data-design="modern"] body[data-active-tab="guests"] .masthead {
     display: none;
   }
 

@@ -282,6 +282,9 @@ func (a *Auth) Register(mux *http.ServeMux) {
 
 	// Who am I. Any live session; the browser uses it to decide what to draw.
 	mux.Handle("GET /api/v1/auth/session", a.RequireAuth(http.HandlerFunc(a.handleSession)))
+	// Planner directory for task assignment. Any live session (admin, editor
+	// or viewer) can read active and invited accounts without needing admin.
+	mux.Handle("GET /api/v1/people", a.RequireAuth(http.HandlerFunc(a.handleListPeople)))
 	// Updating your own account preferences (preferred email and reminder
 	// language). Any live session — admin, editor or viewer.
 	mux.Handle("PATCH /api/v1/auth/me", a.RequireAuth(http.HandlerFunc(a.handleUpdateMe)))
@@ -365,6 +368,31 @@ func toDTO(u store.User) userDTO {
 		Revision:  u.Revision,
 		UpdatedAt: u.UpdatedAt,
 	}
+}
+
+type personDTO struct {
+	ID     uuid.UUID `json:"id"`
+	Email  string    `json:"email"`
+	Role   string    `json:"role"`
+	Status string    `json:"status"`
+}
+
+func (a *Auth) handleListPeople(w http.ResponseWriter, r *http.Request) {
+	users, err := a.store.People(r.Context())
+	if err != nil {
+		writeInternal(w, r, err)
+		return
+	}
+	people := make([]personDTO, len(users))
+	for i, u := range users {
+		people[i] = personDTO{
+			ID:     u.ID,
+			Email:  u.Email,
+			Role:   string(u.Role),
+			Status: string(u.Status),
+		}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"people": people})
 }
 
 // sessionJSON is the account, and what the page may now be told about the

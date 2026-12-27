@@ -19,15 +19,16 @@ const (
 	TaskDone       TaskStatus = "done"
 )
 
-// Task is something somebody has to do. Owner is free text rather than a
-// reference to a user: plenty of tasks belong to the caterer, to somebody's
-// brother, or to nobody with an account here.
+// Task is something somebody has to do. OwnerUserID optionally links the task
+// to a planner account; Owner mirrors that account's address when linked, or
+// holds free text for external people and legacy plans.
 type Task struct {
-	ID     uuid.UUID  `db:"id"`
-	Name   string     `db:"name"`
-	Owner  string     `db:"owner"`
-	Due    *time.Time `db:"due"`
-	Status TaskStatus `db:"status"`
+	ID          uuid.UUID  `db:"id"`
+	Name        string     `db:"name"`
+	Owner       string     `db:"owner"`
+	OwnerUserID *uuid.UUID `db:"owner_user_id"`
+	Due         *time.Time `db:"due"`
+	Status      TaskStatus `db:"status"`
 
 	Position  int32      `db:"position"`
 	Revision  int64      `db:"revision"`
@@ -35,17 +36,36 @@ type Task struct {
 	UpdatedBy *uuid.UUID `db:"updated_by"`
 }
 
-const taskColumns = `id, name, owner, due, status, position, revision, updated_at, updated_by`
+const taskColumns = `id, name, owner, owner_user_id, due, status, position, revision, updated_at, updated_by`
+
+func resolveTaskOwner(ctx context.Context, tx pgx.Tx, owner string, ownerUserID *uuid.UUID) (string, error) {
+	if ownerUserID == nil {
+		return owner, nil
+	}
+	var email string
+	err := tx.QueryRow(ctx, `SELECT email FROM users WHERE id = $1`, *ownerUserID).Scan(&email)
+	if err != nil {
+		if isNotFound(err) {
+			return "", fmt.Errorf("%w: ownerUserId references an unknown account", ErrInvalidInput)
+		}
+		return "", fmt.Errorf("tasks: %w", err)
+	}
+	return email, nil
+}
 
 // CreateTask inserts a task. An empty Status takes the column default.
 func (s *Store) CreateTask(ctx context.Context, in Task, actor *uuid.UUID) (Task, error) {
 	who := resolveActor(ctx, actor)
 	return createAudited(ctx, s, EntityTasks, who, func(tx pgx.Tx) (Task, error) {
+		owner, err := resolveTaskOwner(ctx, tx, in.Owner, in.OwnerUserID)
+		if err != nil {
+			return Task{}, err
+		}
 		return queryOne[Task](ctx, tx, "tasks",
-			`INSERT INTO tasks (id, name, owner, due, status, position, updated_by)
-			 VALUES (COALESCE($1, gen_random_uuid()), $2, $3, $4, COALESCE($5::text, 'not-started'), $6, $7)
+			`INSERT INTO tasks (id, name, owner, owner_user_id, due, status, position, updated_by)
+			 VALUES (COALESCE($1, gen_random_uuid()), $2, $3, $4, $5, COALESCE($6::text, 'not-started'), $7, $8)
 			 RETURNING `+taskColumns,
-			newID(in.ID), in.Name, in.Owner, in.Due, nullString(string(in.Status)), in.Position, who.ID)
+			newID(in.ID), in.Name, owner, in.OwnerUserID, in.Due, nullString(string(in.Status)), in.Position, who.ID)
 	})
 }
 
@@ -67,13 +87,17 @@ func (s *Store) UpdateTask(ctx context.Context, in Task, actor *uuid.UUID) (Task
 	who := resolveActor(ctx, actor)
 	out, err := updateAudited(ctx, s, EntityTasks, taskColumns, in.ID, who,
 		func(tx pgx.Tx, _ Task) (Task, error) {
+			owner, err := resolveTaskOwner(ctx, tx, in.Owner, in.OwnerUserID)
+			if err != nil {
+				return Task{}, err
+			}
 			return queryOne[Task](ctx, tx, "tasks",
 				`UPDATE tasks
-				    SET name = $1, owner = $2, due = $3, status = $4, position = $5,
-				        revision = revision + 1, updated_at = now(), updated_by = $6
-				  WHERE id = $7 AND revision = $8
+				    SET name = $1, owner = $2, owner_user_id = $3, due = $4, status = $5, position = $6,
+				        revision = revision + 1, updated_at = now(), updated_by = $7
+				  WHERE id = $8 AND revision = $9
 				RETURNING `+taskColumns,
-				in.Name, in.Owner, in.Due, in.Status, in.Position, who.ID, in.ID, in.Revision)
+				in.Name, owner, in.OwnerUserID, in.Due, in.Status, in.Position, who.ID, in.ID, in.Revision)
 		})
 	if err == nil {
 		return out, nil

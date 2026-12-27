@@ -36,6 +36,9 @@
       moveRight: 'Move forward',
       editTask: 'Edit',
       untitled: 'Untitled task',
+      titlePlaceholder: 'Task title',
+      save: 'Save',
+      cancel: 'Cancel',
       emptyCol: 'No tasks',
       toolbarAria: 'Task view controls',
       ownerAria: 'Filter tasks by owner',
@@ -59,6 +62,9 @@
       moveRight: 'Verderzetten',
       editTask: 'Bewerken',
       untitled: 'Naamloze taak',
+      titlePlaceholder: 'Taaknaam',
+      save: 'Opslaan',
+      cancel: 'Annuleren',
       emptyCol: 'Geen taken',
       toolbarAria: 'Taakweergave',
       ownerAria: 'Taken filteren op eigenaar',
@@ -82,6 +88,9 @@
       moveRight: 'Pindah maju',
       editTask: 'Ubah',
       untitled: 'Tugas tanpa judul',
+      titlePlaceholder: 'Judul tugas',
+      save: 'Simpan',
+      cancel: 'Batal',
       emptyCol: 'Belum ada tugas',
       toolbarAria: 'Kontrol tampilan tugas',
       ownerAria: 'Saring tugas menurut penanggung jawab',
@@ -106,12 +115,28 @@
   // View state — defaults leave default table count and order 100% untouched.
   var overdueOnly = false;
   var hideDone = false;
+  var VIEW_STORAGE_KEY = 'soiree.taskView';
+  function readSavedViewMode() {
+    try {
+      var saved = window.localStorage && window.localStorage.getItem(VIEW_STORAGE_KEY);
+      if (saved === 'board' || saved === 'list') return saved;
+    } catch (_) {}
+    return 'list';
+  }
+  function persistViewMode(mode) {
+    try {
+      if (window.localStorage) window.localStorage.setItem(VIEW_STORAGE_KEY, mode);
+    } catch (_) {}
+  }
+
   var sortMode = 'plan'; // 'plan' | 'urgency'
-  var viewMode = 'list'; // 'list' | 'board'
+  var viewMode = readSavedViewMode(); // 'list' | 'board'
   var selectedOwner = ''; // normalized lowercase owner key, '' = All
   var domIsReordered = false;
   var lastOwnerSig = '';
   var draggedTaskId = '';
+  var editingCardId = '';   // task id currently edited inline on Kanban board
+  var addingInCol = '';     // column status currently showing inline add form
 
   function normalizeOwner(raw) {
     var clean = String(raw || '').trim().replace(/\s+/g, ' ');
@@ -200,7 +225,7 @@
   function readRowTask(tr, taskMap) {
     var id = tr.dataset.taskId || '';
     if (id && taskMap.byId[id]) return taskMap.byId[id];
-    var ownerInput = tr.children[1] && tr.children[1].querySelector('input');
+    var ownerInput = tr.children[1] && tr.children[1].querySelector('select, input');
     var dueInput = tr.children[2] && tr.children[2].querySelector('input[type="date"]');
     return {
       id: id,
@@ -464,7 +489,7 @@
   ];
 
   function renderKanban(tasks, today, todayDay) {
-    var showBoard = isModern() && viewMode === 'board';
+    var showBoard = v2.getDesign() === 'modern' && viewMode === 'board';
     kanbanWrap.hidden = !showBoard;
     panel.classList.toggle('v2-board-active', showBoard);
     if (!showBoard) return;
@@ -570,11 +595,26 @@
           cardTitle.textContent = (tk.name || '').trim() || tr('untitled');
           card.appendChild(cardTitle);
 
+          if (!locked && editingCardId === tk.id) {
+            card.draggable = false;
+            card.classList.add('v2-kanban-form');
+            card.textContent = '';
+            buildKanbanForm(card, tk, function (vals) {
+              editingCardId = '';
+              if (v2.updateTask) v2.updateTask(tk.id, vals);
+            }, function () {
+              editingCardId = '';
+              sync({ allowReorder: false, allowHideFocused: false });
+            });
+            list.appendChild(card);
+            return;
+          }
+
           var meta = document.createElement('div');
           meta.className = 'v2-kanban-card-meta';
           if ((tk.owner || '').trim()) {
             var ownerBadge = document.createElement('span');
-            ownerBadge.className = 'v2-kanban-pill';
+            ownerBadge.className = 'v2-kanban-pill' + (tk.ownerUserId ? ' v2-kanban-pill-account' : '');
             ownerBadge.textContent = tk.owner.trim();
             meta.appendChild(ownerBadge);
           }
@@ -617,47 +657,173 @@
             });
             actions.appendChild(rightBtn);
           }
-          var editBtn = document.createElement('button');
-          editBtn.type = 'button';
-          editBtn.className = 'v2-kanban-act v2-kanban-edit';
-          editBtn.textContent = tr('editTask');
-          editBtn.addEventListener('click', function () {
-            viewMode = 'list';
-            sync({ allowReorder: false, allowHideFocused: false });
-            var row = tasksBody.querySelector('tr[data-task-id="' + tk.id + '"] input');
-            if (row) row.focus();
-          });
-          actions.appendChild(editBtn);
+          if (!locked) {
+            var editBtn = document.createElement('button');
+            editBtn.type = 'button';
+            editBtn.className = 'v2-kanban-act v2-kanban-edit';
+            editBtn.textContent = tr('editTask');
+            editBtn.addEventListener('click', function () {
+              addingInCol = '';
+              editingCardId = tk.id;
+              sync({ allowReorder: false, allowHideFocused: false });
+              var firstInput = kanbanWrap.querySelector('.v2-kanban-form input[type="text"]');
+              if (firstInput) firstInput.focus();
+            });
+            actions.appendChild(editBtn);
+          }
 
           card.appendChild(actions);
           list.appendChild(card);
         });
       }
 
+      if (!locked && addingInCol === colDef.status) {
+        var newCard = document.createElement('form');
+        newCard.className = 'v2-kanban-card v2-kanban-form';
+        buildKanbanForm(newCard, { name: '', owner: '', ownerUserId: '', due: '', status: colDef.status }, function (vals) {
+          addingInCol = '';
+          overdueOnly = false;
+          selectedOwner = '';
+          if (v2.createTask) {
+            v2.createTask({
+              name: vals.name,
+              owner: vals.owner,
+              ownerUserId: vals.ownerUserId,
+              due: vals.due,
+              status: colDef.status
+            });
+          }
+        }, function () {
+          addingInCol = '';
+          sync({ allowReorder: false, allowHideFocused: false });
+        });
+        list.appendChild(newCard);
+      }
+
       col.appendChild(list);
 
-      if (!locked) {
+      if (!locked && addingInCol !== colDef.status) {
         var addBtn = document.createElement('button');
         addBtn.type = 'button';
         addBtn.className = 'v2-kanban-add';
         addBtn.textContent = tr('addInCol');
         addBtn.addEventListener('click', function () {
-          if (!v2.addTaskWithStatus) return;
-          overdueOnly = false;
-          selectedOwner = '';
-          var created = v2.addTaskWithStatus(colDef.status, '');
-          if (created) {
-            viewMode = 'list';
-            sync({ allowReorder: false, allowHideFocused: false });
-            var rowInput = tasksBody.querySelector('tr[data-task-id="' + created.id + '"] input');
-            if (rowInput) rowInput.focus();
-          }
+          editingCardId = '';
+          addingInCol = colDef.status;
+          sync({ allowReorder: false, allowHideFocused: false });
+          var firstInput = kanbanWrap.querySelector('.v2-kanban-form input[type="text"]');
+          if (firstInput) firstInput.focus();
         });
         col.appendChild(addBtn);
       }
 
       kanbanWrap.appendChild(col);
     });
+  }
+
+  function buildKanbanForm(container, initial, onSave, onCancel) {
+    var people = (v2.getPeople && v2.getPeople()) || [];
+
+    var titleIn = document.createElement('input');
+    titleIn.type = 'text';
+    titleIn.placeholder = tr('titlePlaceholder');
+    titleIn.setAttribute('aria-label', v2.t('k.task'));
+    titleIn.value = initial.name || '';
+    container.appendChild(titleIn);
+
+    var ownerEl;
+    if (people.length > 0) {
+      ownerEl = document.createElement('select');
+      ownerEl.setAttribute('aria-label', v2.t('k.owner'));
+      var optNone = document.createElement('option');
+      optNone.value = '';
+      optNone.textContent = v2.t('k.unassigned');
+      ownerEl.appendChild(optNone);
+      var matched = false;
+      people.forEach(function (p) {
+        var opt = document.createElement('option');
+        opt.value = p.id;
+        opt.textContent = p.email;
+        if (initial.ownerUserId && initial.ownerUserId === p.id) {
+          opt.selected = true;
+          matched = true;
+        }
+        ownerEl.appendChild(opt);
+      });
+      if (!matched && initial.owner) {
+        var optLeg = document.createElement('option');
+        optLeg.value = '__legacy__';
+        optLeg.textContent = v2.t('k.customOwner', { a: initial.owner });
+        optLeg.selected = true;
+        ownerEl.appendChild(optLeg);
+      }
+    } else {
+      ownerEl = document.createElement('input');
+      ownerEl.type = 'text';
+      ownerEl.placeholder = v2.t('k.owner');
+      ownerEl.setAttribute('aria-label', v2.t('k.owner'));
+      ownerEl.value = initial.owner || '';
+    }
+    container.appendChild(ownerEl);
+
+    var dueIn = document.createElement('input');
+    dueIn.type = 'date';
+    dueIn.setAttribute('aria-label', v2.t('k.due'));
+    dueIn.value = initial.due || '';
+    container.appendChild(dueIn);
+
+    var rowBtns = document.createElement('div');
+    rowBtns.className = 'v2-kanban-card-actions';
+
+    function submit() {
+      var ownerVal = '';
+      var ownerUserId = '';
+      if (ownerEl.tagName === 'SELECT') {
+        var v = ownerEl.value;
+        if (v === '__legacy__') {
+          ownerVal = initial.owner || '';
+          ownerUserId = '';
+        } else if (v) {
+          for (var i = 0; i < people.length; i++) {
+            if (people[i].id === v) {
+              ownerUserId = people[i].id;
+              ownerVal = people[i].email;
+              break;
+            }
+          }
+        }
+      } else {
+        ownerVal = ownerEl.value.trim();
+        ownerUserId = '';
+      }
+      onSave({
+        name: titleIn.value.trim(),
+        owner: ownerVal,
+        ownerUserId: ownerUserId,
+        due: dueIn.value || ''
+      });
+    }
+
+    var saveBtn = document.createElement('button');
+    saveBtn.type = 'button';
+    saveBtn.className = 'v2-kanban-act v2-kanban-act-primary';
+    saveBtn.textContent = tr('save');
+    saveBtn.addEventListener('click', submit);
+
+    var cancelBtn = document.createElement('button');
+    cancelBtn.type = 'button';
+    cancelBtn.className = 'v2-kanban-act';
+    cancelBtn.textContent = tr('cancel');
+    cancelBtn.addEventListener('click', onCancel);
+
+    titleIn.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter') { ev.preventDefault(); submit(); }
+      else if (ev.key === 'Escape') { ev.preventDefault(); onCancel(); }
+    });
+
+    rowBtns.appendChild(saveBtn);
+    rowBtns.appendChild(cancelBtn);
+    container.appendChild(rowBtns);
   }
 
   // ---------- Classic cleanup ----------
@@ -818,14 +984,34 @@
 
     bar.setAttribute('aria-label', tr('toolbarAria'));
 
-    if (!tasks.length) {
-      bar.hidden = true;
+    bar.hidden = false;
+    var hasTasks = tasks.length > 0;
+    quickGroup.hidden = !hasTasks;
+    sortGroup.hidden = !hasTasks;
+
+    // Update view segmented toggle (List vs Kanban board) even when empty.
+    viewLabelEl.textContent = tr('view');
+    viewSeg.setAttribute('aria-label', tr('viewAria'));
+    viewListBtn.textContent = tr('viewList');
+    viewBoardBtn.textContent = tr('viewBoard');
+    viewListBtn.classList.toggle('active', viewMode === 'list');
+    viewListBtn.setAttribute('aria-pressed', viewMode === 'list' ? 'true' : 'false');
+    viewBoardBtn.classList.toggle('active', viewMode === 'board');
+    viewBoardBtn.setAttribute('aria-pressed', viewMode === 'board' ? 'true' : 'false');
+
+    if (!hasTasks) {
+      metaGroup.hidden = true;
+      ownerRow.hidden = true;
       emptyNotice.hidden = true;
       domIsReordered = false;
+      var boardEmpty = viewMode === 'board';
+      panel.classList.toggle('v2-board-active', boardEmpty);
+      kanbanWrap.hidden = !boardEmpty;
+      if (boardEmpty) renderKanban(tasks, today, todayDay);
       return;
     }
 
-    bar.hidden = false;
+    metaGroup.hidden = false;
 
     var overdueCount = 0;
     var doneCount = 0;
@@ -1002,12 +1188,16 @@
   viewListBtn.addEventListener('click', function () {
     if (viewMode === 'list') return;
     viewMode = 'list';
+    editingCardId = '';
+    addingInCol = '';
+    persistViewMode('list');
     sync({ allowReorder: false, allowHideFocused: false });
   });
 
   viewBoardBtn.addEventListener('click', function () {
     if (viewMode === 'board') return;
     viewMode = 'board';
+    persistViewMode('board');
     sync({ allowReorder: false, allowHideFocused: false });
   });
 

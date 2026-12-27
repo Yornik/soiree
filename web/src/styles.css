@@ -771,6 +771,75 @@ input[type="text"], textarea,
 .field label { font-size: 12px; font-weight: 600; color: var(--ink-2); }
 .field input { width: 180px; border-color: var(--rule-mid); background: var(--raise); }
 .field input.narrow { width: 104px; }
+.field-toggle { margin-left: auto; }
+.field-toggle .field-toggle-label { font-size: 12px; font-weight: 600; color: var(--ink-2); }
+.toggle-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  min-height: 32px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--ink);
+  user-select: none;
+}
+.toggle-switch input[type="checkbox"] {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  pointer-events: none;
+}
+.toggle-track {
+  position: relative;
+  display: inline-block;
+  width: 36px;
+  height: 20px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  background: var(--rule-mid);
+  border: 1px solid var(--rule-mid);
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+.toggle-track::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--paper);
+  transition: transform 140ms ease;
+}
+.toggle-switch input:checked + .toggle-track {
+  background: var(--committed);
+  border-color: var(--committed);
+}
+.toggle-switch input:checked + .toggle-track::after {
+  transform: translateX(16px);
+}
+.toggle-switch input:focus-visible + .toggle-track {
+  outline: 2px solid var(--committed);
+  outline-offset: 2px;
+}
+.toggle-switch input:disabled + .toggle-track {
+  opacity: 0.55;
+}
+body.sponsors-off #sponsorsBlock,
+body.sponsors-off #splitBlock,
+body.sponsors-off #budgetTable col:nth-child(7),
+body.sponsors-off #budgetTable th:nth-child(7),
+body.sponsors-off #budgetTable td:nth-child(7) {
+  display: none;
+}
 
 /* email and password join the list rather than taking a treatment of their
    own: a field is a field, and the accounts screen is the same document. */
@@ -937,6 +1006,7 @@ td.num-cell input { text-align: right; font-variant-numeric: tabular-nums; }
 td.del-cell { width: 40px; text-align: center; }
 td.empty-cell { color: var(--ink-2); padding: 18px 12px; }
 .status-select { min-width: 124px; }
+.owner-select { min-width: 140px; }
 
 /* --- Tasks: a row shows its state --------------------------------------------
    The edge of the first cell carries the status, so a column of tasks can be
@@ -948,6 +1018,7 @@ table.tasks tbody tr[data-status="in-progress"] .status-select { color: var(--ow
 table.tasks tbody tr[data-status="done"] .status-select { color: var(--paid); font-weight: 600; }
 table.tasks tbody tr[data-status="done"] td:first-child input { text-decoration: line-through; text-decoration-thickness: 1px; color: var(--ink-2); }
 table.tasks tbody tr[data-status="done"] td:nth-child(2) input,
+table.tasks tbody tr[data-status="done"] td:nth-child(2) select,
 table.tasks tbody tr[data-status="done"] input[type="date"] { color: var(--ink-2); }
 table.tasks tbody tr.late input[type="date"] { color: var(--alarm); font-weight: 600; }
 

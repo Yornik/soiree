@@ -281,3 +281,42 @@ test('untagging a line through the picker puts it back to unassigned', async ({ 
 
   expect((await readSplit(page)).find((r) => r.label === 'Unassigned').amount).toBe(3000);
 });
+
+test('switching sponsors off hides sponsor UI while keeping budgeting intact and non-destructive', async ({ page }) => {
+  await fixture(page);
+
+  // Confirm sponsors are visible by default.
+  await expect(page.locator('#sponsorsEnabled')).toBeChecked();
+  await expect(page.locator('#sponsorsBlock')).toBeVisible();
+  await expect(page.locator('#splitBlock')).toBeVisible();
+  await expect(page.locator('#budgetTable th:nth-child(7)')).toBeVisible();
+
+  // Turn sponsors off.
+  await page.locator('#sponsorsToggleField label.toggle-switch').click();
+  await expect(page.locator('#sponsorsEnabled')).not.toBeChecked();
+  await expect(page.locator('body')).toHaveClass(/sponsors-off/);
+  await expect(page.locator('#sponsorsBlock')).toBeHidden();
+  await expect(page.locator('#splitBlock')).toBeHidden();
+  await expect(page.locator('#budgetTable th:nth-child(7)')).toBeHidden();
+
+  // Budgeting stays 100% functional: ceiling, budget lines, adding a new line, and totals all work.
+  await page.locator('#ceilingInput').fill('12000');
+  await page.locator('#ceilingInput').blur();
+  await addBudgetLine(page, { item: 'Flowers', unit: 800, qty: 1, paid: 200 });
+  await expect(page.locator('#mCommitted')).toHaveText('€5,800');
+  await expect(page.locator('#mPaid')).toHaveText('€200');
+  await expect(page.locator('#mOutstanding')).toHaveText('€5,600');
+
+  // Preference persists across reload.
+  await page.reload();
+  await gotoTab(page, 'budget');
+  await expect(page.locator('#sponsorsEnabled')).not.toBeChecked();
+  await expect(page.locator('#sponsorsBlock')).toBeHidden();
+  await expect(page.locator('#mCommitted')).toHaveText('€5,800');
+
+  // Turning sponsors back on restores the original sponsors intact.
+  await page.locator('#sponsorsToggleField label.toggle-switch').click();
+  await expect(page.locator('#sponsorsEnabled')).toBeChecked();
+  await expect(page.locator('#sponsorsBlock')).toBeVisible();
+  await expect(page.locator('#sponsorGrid .sponsor-row')).toHaveCount(2);
+});

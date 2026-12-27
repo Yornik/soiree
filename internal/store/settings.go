@@ -17,14 +17,15 @@ type Settings struct {
 	// column precisions (5,2) and (18,6) stay well inside what a float64
 	// represents exactly, with the caveat that a fx_rate using all 18 digits
 	// would not — no real rate comes close.
-	InflationPct float64   `db:"inflation_pct"`
-	FxRate       float64   `db:"fx_rate"`
-	SplitEvenly  bool      `db:"split_evenly"`
-	Revision     int64     `db:"revision"`
-	UpdatedAt    time.Time `db:"updated_at"`
+	InflationPct    float64   `db:"inflation_pct"`
+	FxRate          float64   `db:"fx_rate"`
+	SplitEvenly     bool      `db:"split_evenly"`
+	SponsorsEnabled bool      `db:"sponsors_enabled"`
+	Revision        int64     `db:"revision"`
+	UpdatedAt       time.Time `db:"updated_at"`
 }
 
-const settingsColumns = `ceiling, inflation_pct, fx_rate, split_evenly, revision, updated_at`
+const settingsColumns = `ceiling, inflation_pct, fx_rate, split_evenly, sponsors_enabled, revision, updated_at`
 
 // Settings reads the singleton. The row is created by the migrations, so a
 // missing one means the schema was tampered with rather than that the event
@@ -52,10 +53,10 @@ func (s *Store) UpdateSettings(ctx context.Context, in Settings) (Settings, erro
 		after, err := queryOne[Settings](ctx, tx, "settings",
 			`UPDATE settings
 			    SET ceiling = $1, inflation_pct = $2, fx_rate = $3, split_evenly = $4,
-			        revision = revision + 1, updated_at = now()
-			  WHERE id = true AND revision = $5
+			        sponsors_enabled = $5, revision = revision + 1, updated_at = now()
+			  WHERE id = true AND revision = $6
 			RETURNING `+settingsColumns,
-			in.Ceiling, in.InflationPct, in.FxRate, in.SplitEvenly, in.Revision)
+			in.Ceiling, in.InflationPct, in.FxRate, in.SplitEvenly, in.SponsorsEnabled, in.Revision)
 		if err != nil {
 			return Settings{}, err
 		}
