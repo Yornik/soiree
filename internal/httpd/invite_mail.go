@@ -55,7 +55,7 @@ func inviteCopyFor(lang string) inviteMailCopy {
 			ctaLabel:      "Open uitnodiging & RSVP",
 			codeIntro:     "Of open de uitnodigingspagina en vul jouw uitnodigingscode in:",
 			codeLabel:     "Uitnodigingscode",
-			otpNote:       "Je kunt je reactie later op elk moment aanpassen met een 6-cijferige code die naar dit e-mailadres wordt gestuurd. Geen wachtwoord nodig.",
+			otpNote:       "Deze persoonlijke link werkt eenmalig voor je eerste reactie en wordt daarna vergrendeld. Wil je je reactie later bekijken of aanpassen? Vraag dan een 6-cijferige code aan op dit e-mailadres. Geen wachtwoord nodig.",
 			contactLabel:  "Vragen? Mail ons op",
 		}
 	case "id":
@@ -71,7 +71,7 @@ func inviteCopyFor(lang string) inviteMailCopy {
 			ctaLabel:      "Buka undangan & RSVP",
 			codeIntro:     "Atau buka halaman undangan dan masukkan kode undangan Anda:",
 			codeLabel:     "Kode undangan",
-			otpNote:       "Anda dapat mengubah RSVP kapan saja menggunakan kode 6 digit yang dikirim ke alamat email ini. Tanpa kata sandi.",
+			otpNote:       "Tautan pribadi ini hanya dapat digunakan sekali untuk RSVP pertama dan akan terkunci setelahnya. Untuk melihat atau mengubah RSVP nanti, minta kode 6 digit yang dikirim ke alamat email ini. Tanpa kata sandi.",
 			contactLabel:  "Ada pertanyaan? Hubungi",
 		}
 	default:
@@ -87,7 +87,7 @@ func inviteCopyFor(lang string) inviteMailCopy {
 			ctaLabel:      "Open invitation & RSVP",
 			codeIntro:     "Or visit the invitation page and enter your invite code:",
 			codeLabel:     "Invite code",
-			otpNote:       "You can update your reply anytime with a 6-digit code sent to this email address. No password needed.",
+			otpNote:       "This personal link works once for your initial reply and locks afterward. To view or update your reply later, request a 6-digit code sent to this email address. No password needed.",
 			contactLabel:  "Questions? Write to",
 		}
 	}
