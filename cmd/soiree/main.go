@@ -113,6 +113,7 @@ func main() {
 			BaseURL:           cfg.BaseURL,
 			TrustProxyHeaders: cfg.TrustProxyHeaders,
 			Locale:            cfg.Locale,
+			Language:          cfg.Language,
 			EventName:         cfg.EventName,
 			// Nil unless this deployment keeps the event's details out of the
 			// page everybody can fetch, in which case a session is where they

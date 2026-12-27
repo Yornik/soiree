@@ -1275,3 +1275,39 @@ test('the sentence a screen leads with is announced, not only drawn', async ({ p
   await expect(page.locator('#authLede')).toContainText('Your password is saved');
   await expect(page.locator('#loginEmail')).toBeFocused();
 });
+
+test('explicit language and language subset govern People options and focus styling', async ({ page }) => {
+  await page.route((url) => url.pathname === '/', async (route) => {
+    const res = await route.fetch();
+    const html = await res.text();
+    const patched = html.replace(
+      /(<script type="application\/json" id="soiree-config">)([\s\S]*?)(<\/script>)/,
+      (_, openTag, jsonText, closeTag) => {
+        const cfg = { ...JSON.parse(jsonText), locale: 'nl-NL', language: 'en', languages: ['en', 'nl'] };
+        return openTag + JSON.stringify(cfg) + closeTag;
+      },
+    );
+    await route.fulfill({ response: res, body: patched });
+  });
+
+  await mountAccounts(page, { session: ADA, users: [ADA, GRACE] });
+  await open(page, '/#/admin');
+
+  await expect(page.locator('#langSwitch [data-lang="id"]')).toBeHidden();
+  await expect(page.locator('#newUserLanguage option')).toHaveText([
+    'Same as the planner (English)', 'English', 'Nederlands',
+  ]);
+
+  // Programmatic heading focus keeps keyboard/screen-reader position without a visible box.
+  await expect(page.locator('#authTitle')).toBeFocused();
+  const h1Outline = await page.locator('#authTitle').evaluate((el) => getComputedStyle(el).outlineStyle);
+  expect(h1Outline).toBe('none');
+
+  // Text links underline the text baseline rather than painting a detached bottom border.
+  const linkBorder = await page.locator('#peopleList .link-btn').first().evaluate((el) => ({
+    borderBottomWidth: getComputedStyle(el).borderBottomWidth,
+    textDecorationLine: getComputedStyle(el).textDecorationLine,
+  }));
+  expect(linkBorder.borderBottomWidth).toBe('0px');
+  expect(linkBorder.textDecorationLine).toContain('underline');
+});

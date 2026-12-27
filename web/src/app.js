@@ -879,13 +879,23 @@
     }
   };
 
+  var ENABLED_LANGS = (function () {
+    if (!Array.isArray(CONFIG.languages) || !CONFIG.languages.length) return LANGS.slice();
+    var out = [];
+    for (var i = 0; i < CONFIG.languages.length; i += 1) {
+      var raw = String(CONFIG.languages[i] || '').toLowerCase().replace(/_/g, '-').split('-')[0];
+      if (LANGS.indexOf(raw) !== -1 && out.indexOf(raw) === -1) out.push(raw);
+    }
+    return out.length ? out : LANGS.slice();
+  })();
+
   function pickLang(v) {
     var tag = String(v || '').toLowerCase().replace(/_/g, '-').split('-')[0];
-    return LANGS.indexOf(tag) !== -1 ? tag : '';
+    return ENABLED_LANGS.indexOf(tag) !== -1 ? tag : '';
   }
 
   // What the deployment speaks, with nobody's preference applied.
-  var LANG_DEFAULT = pickLang(CONFIG.language) || pickLang(CONFIG.locale) || 'en';
+  var LANG_DEFAULT = pickLang(CONFIG.language) || pickLang(CONFIG.locale) || ENABLED_LANGS[0] || 'en';
 
   // A language in the URL is somebody's explicit choice for this view, and
   // nothing an account says overrides it.
@@ -4730,16 +4740,22 @@
   });
 
   var sponsorsToggle = document.getElementById('sponsorsEnabled');
+  var SPONSORS_LOCKED_OFF = CONFIG.sponsorsDisabled === true;
   function sponsorsEnabled() {
-    return state.sponsorsEnabled !== false;
+    return !SPONSORS_LOCKED_OFF && state.sponsorsEnabled !== false;
   }
   function applySponsorsVisibility() {
     var on = sponsorsEnabled();
     document.body.classList.toggle('sponsors-off', !on);
+    document.body.classList.toggle('sponsors-locked-off', SPONSORS_LOCKED_OFF);
     if (sponsorsToggle) sponsorsToggle.checked = on;
   }
   if (sponsorsToggle) {
     sponsorsToggle.addEventListener('change', function () {
+      if (SPONSORS_LOCKED_OFF) {
+        sponsorsToggle.checked = false;
+        return;
+      }
       state.sponsorsEnabled = sponsorsToggle.checked;
       applySponsorsVisibility();
       applyColWidths();
@@ -6935,9 +6951,19 @@
     });
   }
 
+  function syncLangSwitchVisibility() {
+    var sw = document.getElementById('langSwitch');
+    Array.prototype.forEach.call(document.querySelectorAll('#langSwitch [data-lang]'), function (b) {
+      var allowed = ENABLED_LANGS.indexOf(b.getAttribute('data-lang')) !== -1;
+      b.hidden = !allowed;
+    });
+    if (sw) sw.hidden = ENABLED_LANGS.length <= 1;
+  }
+
   Array.prototype.forEach.call(document.querySelectorAll('#langSwitch [data-lang]'), function (b) {
     b.addEventListener('click', function () { chooseLanguage(b.getAttribute('data-lang')); });
   });
+  syncLangSwitchVisibility();
   markFlags();
 
   /* ---------- Deadline notifications ----------

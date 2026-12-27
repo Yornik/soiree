@@ -835,9 +835,12 @@ input[type="text"], textarea,
 }
 body.sponsors-off #sponsorsBlock,
 body.sponsors-off #splitBlock,
+body.sponsors-off #startStepSponsor,
+body.sponsors-off .settlement,
 body.sponsors-off #budgetTable col:nth-child(7),
 body.sponsors-off #budgetTable th:nth-child(7),
-body.sponsors-off #budgetTable td:nth-child(7) {
+body.sponsors-off #budgetTable td:nth-child(7),
+body.sponsors-locked-off #sponsorsToggleField {
   display: none;
 }
 
@@ -1796,19 +1799,29 @@ body.showing-auth #plannerWrap { display: none; }
   appearance: none;
   background: none;
   border: 0;
-  border-bottom: 1px solid var(--rule-mid);
   padding: 0;
   font: inherit;
   font-size: 13px;
   font-weight: 600;
   color: var(--ink-2);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--rule-mid);
   cursor: pointer;
   text-align: left;
 }
-.link-btn:hover { color: var(--ink); border-bottom-color: var(--ink); }
-.link-btn.danger:hover { color: var(--alarm); border-bottom-color: var(--alarm); }
+.link-btn:hover, .link-btn:focus-visible { color: var(--ink); text-decoration-color: var(--ink); }
+.link-btn.danger:hover, .link-btn.danger:focus-visible { color: var(--alarm); text-decoration-color: var(--alarm); }
 .link-btn:disabled { opacity: 0.45; cursor: default; }
-.link-btn:disabled:hover { color: var(--ink-2); border-bottom-color: var(--rule-mid); }
+.link-btn:disabled:hover { color: var(--ink-2); text-decoration-color: var(--rule-mid); }
+
+/* Programmatic focus on screen headings keeps screen-reader and keyboard
+   position on the new view without drawing a focus box around a static H1. */
+h1[tabindex="-1"]:focus,
+h1[tabindex="-1"]:focus-visible {
+  outline: none;
+}
 
 /* --- The set-password link, when there is no mail to send it by ---
    Closed by the same single-over-double rule the totals row uses, because it

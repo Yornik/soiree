@@ -66,6 +66,22 @@ type Config struct {
 	SecondaryCurrency string
 	SecondaryLocale   string
 
+	// Language overrides the deployment's default interface, account mail and
+	// reminder language independently of Locale, which still governs number
+	// and currency formatting. Empty derives the language from Locale.
+	Language string
+
+	// Languages restricts the interface language switcher and per-account
+	// language choices to a subset of the shipped translations (en, nl, id).
+	// Empty enables all shipped languages.
+	Languages []string
+
+	// DisableSponsors hides all sponsor tracking UI (including the in-app
+	// Budget toggle) at the deployment level while leaving budgeting intact
+	// and preserving any existing sponsor rows in the database.
+	// From SOIREE_SPONSORS_ENABLED=false.
+	DisableSponsors bool
+
 	Ceiling  int64
 	DemoData bool
 
@@ -287,15 +303,18 @@ func (s SMTPConfig) Enabled() bool { return s.Host != "" }
 // fields are empty when HideEventDetails is set, and a signed-in page is told
 // them on its session instead. See SessionEventDetails.
 type ClientConfig struct {
-	EventName         string `json:"eventName"`
-	Tagline           string `json:"tagline"`
-	EventDate         string `json:"eventDate"`
-	Currency          string `json:"currency"`
-	Locale            string `json:"locale"`
-	SecondaryCurrency string `json:"secondaryCurrency"`
-	SecondaryLocale   string `json:"secondaryLocale"`
-	Ceiling           int64  `json:"ceiling"`
-	DemoData          bool   `json:"demoData"`
+	EventName         string   `json:"eventName"`
+	Tagline           string   `json:"tagline"`
+	EventDate         string   `json:"eventDate"`
+	Currency          string   `json:"currency"`
+	Locale            string   `json:"locale"`
+	SecondaryCurrency string   `json:"secondaryCurrency"`
+	SecondaryLocale   string   `json:"secondaryLocale"`
+	Language          string   `json:"language,omitempty"`
+	Languages         []string `json:"languages,omitempty"`
+	SponsorsDisabled  bool     `json:"sponsorsDisabled,omitempty"`
+	Ceiling           int64    `json:"ceiling"`
+	DemoData          bool     `json:"demoData"`
 
 	// VAPIDPublicKey is the browser's half of the Web Push identity, and is
 	// public by design — a subscription is made against it, and a browser that
@@ -326,6 +345,9 @@ func (c Config) Client() ClientConfig {
 		Locale:            c.Locale,
 		SecondaryCurrency: c.SecondaryCurrency,
 		SecondaryLocale:   c.SecondaryLocale,
+		Language:          c.Language,
+		Languages:         append([]string(nil), c.Languages...),
+		SponsorsDisabled:  c.DisableSponsors,
 		Ceiling:           c.Ceiling,
 		DemoData:          c.DemoData,
 		VAPIDPublicKey:    c.publishablePushKey(),
@@ -496,6 +518,18 @@ func Load() (Config, error) {
 			return Config{}, fmt.Errorf("SOIREE_DEMO_DATA must be a boolean, got %q", v)
 		}
 		c.DemoData = b
+	}
+
+	if v := strings.TrimSpace(os.Getenv("SOIREE_SPONSORS_ENABLED")); v != "" {
+		b, err := strconv.ParseBool(v)
+		if err != nil {
+			return Config{}, fmt.Errorf("SOIREE_SPONSORS_ENABLED must be a boolean, got %q", v)
+		}
+		c.DisableSponsors = !b
+	}
+
+	if err := c.loadLanguages(); err != nil {
+		return Config{}, err
 	}
 
 	// Reject a date the browser would silently misinterpret. Requiring an
@@ -916,6 +950,77 @@ func (c *Config) loadPasskeys() {
 	c.PasskeyRPID = rpID
 	// Scheme and host only. BaseURL may carry a path; an origin never does.
 	c.PasskeyOrigin = u.Scheme + "://" + u.Host
+}
+
+var supportedLanguages = []string{"en", "nl", "id"}
+
+func parseSupportedLanguage(s string) (string, bool) {
+	tag := strings.ToLower(strings.TrimSpace(s))
+	tag, _, _ = strings.Cut(strings.ReplaceAll(tag, "_", "-"), "-")
+	for _, l := range supportedLanguages {
+		if tag == l {
+			return l, true
+		}
+	}
+	return "", false
+}
+
+func containsLanguage(list []string, tag string) bool {
+	for _, item := range list {
+		if item == tag {
+			return true
+		}
+	}
+	return false
+}
+
+// loadLanguages reads optional SOIREE_LANGUAGES (enabled interface languages)
+// and SOIREE_LANGUAGE (explicit deployment default language).
+func (c *Config) loadLanguages() error {
+	if raw := strings.TrimSpace(os.Getenv("SOIREE_LANGUAGES")); raw != "" {
+		parts := strings.Split(raw, ",")
+		var enabled []string
+		for _, part := range parts {
+			p := strings.TrimSpace(part)
+			if p == "" {
+				return fmt.Errorf("SOIREE_LANGUAGES contains an empty entry in %q", raw)
+			}
+			tag, ok := parseSupportedLanguage(p)
+			if !ok {
+				return fmt.Errorf("SOIREE_LANGUAGES contains unsupported language %q (supported: %s)", p, strings.Join(supportedLanguages, ", "))
+			}
+			if !containsLanguage(enabled, tag) {
+				enabled = append(enabled, tag)
+			}
+		}
+		if len(enabled) == 0 {
+			return fmt.Errorf("SOIREE_LANGUAGES must list at least one supported language (%s)", strings.Join(supportedLanguages, ", "))
+		}
+		c.Languages = enabled
+	}
+
+	if raw := strings.TrimSpace(os.Getenv("SOIREE_LANGUAGE")); raw != "" {
+		tag, ok := parseSupportedLanguage(raw)
+		if !ok {
+			return fmt.Errorf("SOIREE_LANGUAGE must be one of %s, got %q", strings.Join(supportedLanguages, ", "), raw)
+		}
+		if len(c.Languages) > 0 && !containsLanguage(c.Languages, tag) {
+			return fmt.Errorf("SOIREE_LANGUAGE %q must be included in SOIREE_LANGUAGES (%s)", tag, strings.Join(c.Languages, ", "))
+		}
+		c.Language = tag
+		return nil
+	}
+
+	// If SOIREE_LANGUAGES is restricted and the language derived from
+	// SOIREE_LOCALE is not in that subset, pin the deployment default to the
+	// first enabled language so UI defaults and emails stay consistent.
+	if len(c.Languages) > 0 {
+		locLang, ok := parseSupportedLanguage(c.Locale)
+		if !ok || !containsLanguage(c.Languages, locLang) {
+			c.Language = c.Languages[0]
+		}
+	}
+	return nil
 }
 
 func env(key, def string) string {

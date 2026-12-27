@@ -44,6 +44,32 @@ func languageOfLocale(locale string) string {
 	return fallbackLanguage
 }
 
+// resolveDeploymentLanguage applies SOIREE_LANGUAGE first, then constrains the
+// SOIREE_LOCALE fallback to SOIREE_LANGUAGES when that list is set.
+func resolveDeploymentLanguage(explicit, allowed, locale string) string {
+	if l, ok := parseLanguage(explicit); ok {
+		return l
+	}
+	locLang := languageOfLocale(locale)
+	if raw := strings.TrimSpace(allowed); raw != "" {
+		var enabled []string
+		for _, part := range strings.Split(raw, ",") {
+			if l, ok := parseLanguage(part); ok {
+				enabled = append(enabled, l)
+			}
+		}
+		if len(enabled) > 0 {
+			for _, l := range enabled {
+				if l == locLang {
+					return locLang
+				}
+			}
+			return enabled[0]
+		}
+	}
+	return locLang
+}
+
 // words is one language's half of a digest: everything it says that is not a
 // name, a date or an amount somebody typed into the plan. A struct rather than
 // a map, so that a line named wrongly is a compile error instead of a gap in

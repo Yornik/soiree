@@ -88,7 +88,10 @@ soiree reads all configuration from environment variables at startup. No event d
 | `SOIREE_EVENT_TAGLINE` | *(empty)* | Subtitle under the event heading. |
 | `SOIREE_EVENT_DATE` | *(empty)* | Event timestamp in RFC 3339 format with the event timezone offset (for example `2027-02-12T18:30:00+01:00`). Timestamps without an offset stop startup. |
 | `SOIREE_CURRENCY` | `EUR` | Primary ISO 4217 currency code. Sets the minor-unit exponent used by the API. |
-| `SOIREE_LOCALE` | `en-US` | Number and date formatting locale, plus fallback language when its primary subtag is `en`, `nl`, or `id`. |
+| `SOIREE_LOCALE` | `en-US` | Number and date formatting locale, plus fallback language when `SOIREE_LANGUAGE` is unset and its primary subtag is `en`, `nl`, or `id`. |
+| `SOIREE_LANGUAGE` | *derived* | Optional default interface, account mail, and reminder language (`en`, `nl`, or `id`). Overrides the language derived from `SOIREE_LOCALE` without changing number formatting. |
+| `SOIREE_LANGUAGES` | `en,nl,id` | Optional comma-separated list of enabled languages (subset of `en`, `nl`, `id`). Hides disabled flags from the language switcher and account language menus. |
+| `SOIREE_SPONSORS_ENABLED` | `true` | Set `false` to disable sponsor tracking and hide the in-app sponsors switch across the deployment. Budget tracking remains active. |
 | `SOIREE_SECONDARY_CURRENCY` | *(unset)* | Optional second display currency. Unset hides the secondary readout and exchange rate field. |
 | `SOIREE_SECONDARY_LOCALE` | *primary locale* | Formatting locale for the secondary currency. |
 | `SOIREE_BUDGET_CEILING` | `0` | Initial ceiling in whole major units for a fresh browser. In database mode, the stored `settings.ceiling` value takes precedence. |

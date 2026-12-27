@@ -152,15 +152,18 @@ account.
 
 The language is saved on the account and used for account mails, deadline
 digests and push notifications. *Same as the planner* leaves it unset and falls
-back to `SOIREE_LOCALE`. Choosing one — for the Dutch half of a family on a
-deployment set to `id-ID`, say — stores that preference, writes the invitation
-in it and makes the link open in it. Anyone can change their own preference
-later from *Your account*, and admins can also change it on the People screen.
-The planner interface itself still follows the reader's own browser and the
-three flags at the top of every screen; their choice is remembered on their
-device. Sending a link again uses the language selected beside the button, and
-a reset somebody asks for themselves uses the language of the sign-in screen
-(falling back to the account's stored language and then `SOIREE_LOCALE`).
+back to `SOIREE_LANGUAGE` (or `SOIREE_LOCALE` when `SOIREE_LANGUAGE` is unset).
+Choosing one — for the Dutch half of a family on a deployment set to `id-ID`,
+say — stores that preference, writes the invitation in it and makes the link
+open in it. Anyone can change their own preference later from *Your account*,
+and admins can also change it on the People screen. Set `SOIREE_LANGUAGES` (for
+example `en,nl`) to hide languages a deployment does not use from both the flag
+switcher and the account language selectors. The planner interface itself still
+follows the reader's own browser and the enabled flags at the top of every
+screen; their choice is remembered on their device. Sending a link again uses
+the language selected beside the button, and a reset somebody asks for
+themselves uses the language of the sign-in screen (falling back to the
+account's stored language and then `SOIREE_LANGUAGE` or `SOIREE_LOCALE`).
 
 With SMTP configured the link goes to the person it belongs to and nowhere else
 — an admin who never sees it cannot use it — unless an admin asks for it
