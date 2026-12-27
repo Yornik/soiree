@@ -64,10 +64,11 @@ func TestRenderHouseholdInviteMailLanguagesAndEscaping(t *testing.T) {
 		wantSubject string
 		wantCTA     string
 		wantGreet   string
+		wantNote    string
 	}{
-		{"en", "Alex & Sam <2027>: You are invited", "Open invitation & RSVP", "Dear Family De Vries,"},
-		{"nl", "Alex & Sam <2027>: Je bent uitgenodigd", "Open uitnodiging & RSVP", "Beste Family De Vries,"},
-		{"id", "Alex & Sam <2027>: Anda diundang", "Buka undangan & RSVP", "Kepada Family De Vries,"},
+		{"en", "Alex & Sam <2027>: You are invited", "Open invitation & RSVP", "Dear Family De Vries,", "works once for your initial reply and locks afterward"},
+		{"nl", "Alex & Sam <2027>: Je bent uitgenodigd", "Open uitnodiging & RSVP", "Beste Family De Vries,", "werkt eenmalig voor je eerste reactie en wordt daarna vergrendeld"},
+		{"id", "Alex & Sam <2027>: Anda diundang", "Buka undangan & RSVP", "Kepada Family De Vries,", "hanya dapat digunakan sekali untuk RSVP pertama dan akan terkunci setelahnya"},
 	}
 
 	for _, tc := range cases {
@@ -97,8 +98,14 @@ func TestRenderHouseholdInviteMailLanguagesAndEscaping(t *testing.T) {
 			if !strings.Contains(txt, tc.wantGreet) {
 				t.Errorf("text body missing greeting %q:\n%s", tc.wantGreet, txt)
 			}
+			if !strings.Contains(txt, tc.wantNote) {
+				t.Errorf("text body missing one-time note %q:\n%s", tc.wantNote, txt)
+			}
 			if !strings.Contains(htmlBody, wantURL) {
 				t.Errorf("html body missing personal link %q", wantURL)
+			}
+			if !strings.Contains(htmlBody, tc.wantNote) {
+				t.Errorf("html body missing one-time note %q", tc.wantNote)
 			}
 			if !strings.Contains(htmlBody, strings.ReplaceAll(tc.wantCTA, "&", "&amp;")) {
 				t.Errorf("html body missing CTA %q", tc.wantCTA)
