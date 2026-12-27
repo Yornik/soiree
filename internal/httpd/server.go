@@ -57,6 +57,10 @@ type Server struct {
 
 	// files is the attachments surface, nil when no bucket is configured.
 	files *Attachments
+
+	// inviteMailer sends guest household invitation emails, nil when SMTP or
+	// SOIREE_INVITE_BASE_URL is not configured.
+	inviteMailer InviteMailer
 }
 
 // WithAuth attaches the accounts, sessions and roles surface.
@@ -66,6 +70,12 @@ type Server struct {
 // arguments does and what the image smoke test checks.
 func (s *Server) WithAuth(a *Auth) *Server {
 	s.auth = a
+	return s
+}
+
+// WithInviteMailer attaches the guest household invitation mailer.
+func (s *Server) WithInviteMailer(m InviteMailer) *Server {
+	s.inviteMailer = m
 	return s
 }
 

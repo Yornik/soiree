@@ -118,6 +118,20 @@ type Config struct {
 	// whatever host the attacker asked for.
 	BaseURL string
 
+	// InviteBaseURL is the public guest invitation origin, with no trailing
+	// slash: e.g. https://party.example.test. Set when the guest RSVP site lives
+	// on a separate host from BaseURL (for example apex domain vs a planner
+	// subdomain). Links in household invitation emails and the organiser copy
+	// link button point here.
+	InviteBaseURL string
+
+	// InviteSMTPFrom is the sender address used for guest household invitation
+	// emails. Optional: when unset, household invitations use SMTP.From. Set
+	// this when planner account emails and guest invitations must come from
+	// different domains (for example planner@plan.example.com vs
+	// Wedding RSVP <rsvp@example.com>).
+	InviteSMTPFrom string
+
 	// TrustProxyHeaders says whether X-Forwarded-For may be believed. Off by
 	// default: with it on and no proxy in front, anyone can pick their own
 	// client address and the per-IP rate limits stop meaning anything.
@@ -294,6 +308,22 @@ const DefaultSMTPPort = 465
 
 // Enabled reports whether mail can be sent.
 func (s SMTPConfig) Enabled() bool { return s.Host != "" }
+
+// EffectiveInviteSMTPFrom returns the sender address for guest household
+// invitation emails: InviteSMTPFrom when set, otherwise SMTP.From.
+func (c Config) EffectiveInviteSMTPFrom() string {
+	if c.InviteSMTPFrom != "" {
+		return c.InviteSMTPFrom
+	}
+	return c.SMTP.From
+}
+
+// InviteMailEnabled reports whether the server can send guest household
+// invitation emails: both an SMTP relay and a public invite base URL must be
+// configured so outgoing invitations carry a working RSVP link.
+func (c Config) InviteMailEnabled() bool {
+	return c.SMTP.Enabled() && c.InviteBaseURL != ""
+}
 
 // ClientConfig is the subset handed to the browser. It is marshalled into a
 // JSON data block in the page, so it must contain nothing secret.
@@ -832,6 +862,16 @@ func (c *Config) loadAccounts() error {
 		c.BaseURL = strings.TrimRight(u.String(), "/")
 	}
 
+	if raw := strings.TrimSpace(os.Getenv("SOIREE_INVITE_BASE_URL")); raw != "" {
+		u, err := url.Parse(raw)
+		if err != nil || u.Host == "" || (u.Scheme != "http" && u.Scheme != "https") {
+			return fmt.Errorf("SOIREE_INVITE_BASE_URL must be an absolute http(s) URL, e.g. https://party.example.test, got %q", raw)
+		}
+		c.InviteBaseURL = strings.TrimRight(u.String(), "/")
+	}
+
+	c.InviteSMTPFrom = strings.TrimSpace(os.Getenv("SOIREE_INVITE_SMTP_FROM"))
+
 	c.loadPasskeys()
 
 	c.SMTP = SMTPConfig{
@@ -846,6 +886,7 @@ func (c *Config) loadAccounts() error {
 		// sends nothing.
 		for _, f := range []struct{ name, value string }{
 			{"SOIREE_SMTP_FROM", c.SMTP.From},
+			{"SOIREE_INVITE_SMTP_FROM", c.InviteSMTPFrom},
 			{"SOIREE_SMTP_USER", c.SMTP.Username},
 			{"SOIREE_SMTP_PASSWORD", c.SMTP.Password},
 		} {
@@ -868,6 +909,11 @@ func (c *Config) loadAccounts() error {
 	}
 	if _, err := mail.ParseAddress(c.SMTP.From); err != nil {
 		return fmt.Errorf("SOIREE_SMTP_FROM must be an email address, got %q", c.SMTP.From)
+	}
+	if c.InviteSMTPFrom != "" {
+		if _, err := mail.ParseAddress(c.InviteSMTPFrom); err != nil {
+			return fmt.Errorf("SOIREE_INVITE_SMTP_FROM must be an email address, got %q", c.InviteSMTPFrom)
+		}
 	}
 	// One without the other is always a mistake, and the failure mode is an
 	// authentication error against the relay at the worst possible moment.

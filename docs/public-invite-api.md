@@ -26,6 +26,17 @@ The private listener grants access only to public invitation data, guest lookup,
 |---|---|---|
 | `SOIREE_INTERNAL_LISTEN_ADDR` | Pair with token | TCP listen address for the private backend API (for example `:8081`). |
 | `SOIREE_INTERNAL_TOKEN` | Pair with address | Shared bearer token with at least 16 characters. |
+| `SOIREE_INVITE_BASE_URL` | Optional | Public guest invitation origin (for example `https://party.example.test`). Enables guest household invitation emails when SMTP is configured. |
+| `SOIREE_INVITE_SMTP_FROM` | Optional | Sender address for guest household invitation emails. Falls back to `SOIREE_SMTP_FROM` when unset. |
+
+## Household invitation emails
+
+When both SMTP and `SOIREE_INVITE_BASE_URL` are configured, organisers can send invitation emails directly from the Guests tab:
+
+- Creating a household with `sendInvite: true` and an email address sends the invitation email immediately.
+- Calling `POST /api/v1/households/{id}/invite` sends or resends the invitation email for an existing household.
+- The server uses `SOIREE_INVITE_SMTP_FROM` as the sender address (falling back to `SOIREE_SMTP_FROM`) and builds personal links under `SOIREE_INVITE_BASE_URL/i/<inviteToken>`.
+- After the SMTP relay accepts the email, the server stamps `inviteSentAt` on the household record.
 
 ## Private endpoints (`/internal/v1/*`)
 

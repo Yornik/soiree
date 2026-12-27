@@ -1,8 +1,11 @@
 package httpd
 
 import (
+	"context"
 	"errors"
+	"log/slog"
 	"net/http"
+	"net/mail"
 	"strconv"
 	"strings"
 	"time"
@@ -11,6 +14,8 @@ import (
 
 	"github.com/Yornik/soiree/internal/store"
 )
+
+const inviteMailTimeout = 15 * time.Second
 
 // routeInvites mounts the organiser-facing public invitation and guest list
 // endpoints inside the RequireWrite-guarded /api/v1 subtree: any signed-in
@@ -26,6 +31,7 @@ func (s *Server) routeInvites(api *http.ServeMux) {
 	api.HandleFunc("GET /households/{id}", s.getHousehold)
 	api.HandleFunc("PATCH /households/{id}", s.patchHousehold)
 	api.HandleFunc("DELETE /households/{id}", s.deleteHousehold)
+	api.HandleFunc("POST /households/{id}/invite", s.sendHouseholdInvite)
 }
 
 // Wire structs matching soiree's camelCase /api/v1 convention.
@@ -89,6 +95,9 @@ type apiInviteHousehold struct {
 	SongRequest     string           `json:"songRequest"`
 	Message         string           `json:"message"`
 	RespondedAt     *string          `json:"respondedAt"`
+	InviteSentAt    *string          `json:"inviteSentAt"`
+	InviteMailSent  *bool            `json:"inviteMailSent,omitempty"`
+	InviteMailError string           `json:"inviteMailError,omitempty"`
 	Revision        int64            `json:"revision"`
 	CreatedAt       string           `json:"createdAt"`
 	UpdatedAt       string           `json:"updatedAt"`
@@ -186,6 +195,11 @@ func toAPIHousehold(h store.InviteHousehold) apiInviteHousehold {
 		s := h.RespondedAt.UTC().Format(time.RFC3339)
 		responded = &s
 	}
+	var inviteSent *string
+	if h.InviteSentAt != nil {
+		s := h.InviteSentAt.UTC().Format(time.RFC3339)
+		inviteSent = &s
+	}
 	return apiInviteHousehold{
 		ID:              h.ID.String(),
 		Label:           h.Label,
@@ -199,6 +213,7 @@ func toAPIHousehold(h store.InviteHousehold) apiInviteHousehold {
 		SongRequest:     h.SongRequest,
 		Message:         h.Message,
 		RespondedAt:     responded,
+		InviteSentAt:    inviteSent,
 		Revision:        h.Revision,
 		CreatedAt:       h.CreatedAt.UTC().Format(time.RFC3339),
 		UpdatedAt:       h.UpdatedAt.UTC().Format(time.RFC3339),
@@ -455,11 +470,15 @@ func (s *Server) listHouseholds(w http.ResponseWriter, r *http.Request) {
 		out = append(out, toAPIHousehold(h))
 	}
 	writeJSON(w, http.StatusOK, struct {
-		Households []apiInviteHousehold `json:"households"`
-		Summary    apiInviteSummary     `json:"summary"`
+		Households        []apiInviteHousehold `json:"households"`
+		Summary           apiInviteSummary     `json:"summary"`
+		InviteBaseURL     string               `json:"inviteBaseUrl"`
+		InviteMailEnabled bool                 `json:"inviteMailEnabled"`
 	}{
-		Households: out,
-		Summary:    toAPISummary(sum),
+		Households:        out,
+		Summary:           toAPISummary(sum),
+		InviteBaseURL:     s.cfg.InviteBaseURL,
+		InviteMailEnabled: s.inviteMailer != nil && s.cfg.InviteBaseURL != "",
 	})
 }
 
@@ -493,6 +512,7 @@ func (s *Server) createHousehold(w http.ResponseWriter, r *http.Request) {
 		SongRequest     string          `json:"songRequest"`
 		Message         string          `json:"message"`
 		Guests          []apiGuestInput `json:"guests"`
+		SendInvite      bool            `json:"sendInvite"`
 	}
 	if !decodeJSON(w, r, &body) {
 		return
@@ -520,7 +540,23 @@ func (s *Server) createHousehold(w http.ResponseWriter, r *http.Request) {
 		writeInternal(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusCreated, toAPIHousehold(created))
+
+	out := toAPIHousehold(created)
+	if body.SendInvite && created.Email != "" && s.inviteMailer != nil && s.cfg.InviteBaseURL != "" {
+		updated, sendErr := s.deliverHouseholdInvite(r.Context(), created)
+		if sendErr != nil {
+			slog.Error("failed to send household invitation email on create",
+				"household", created.ID, "err", sendErr)
+			sent := false
+			out.InviteMailSent = &sent
+			out.InviteMailError = "could not send invitation email"
+		} else {
+			out = toAPIHousehold(updated)
+			sent := true
+			out.InviteMailSent = &sent
+		}
+	}
+	writeJSON(w, http.StatusCreated, out)
 }
 
 func (s *Server) patchHousehold(w http.ResponseWriter, r *http.Request) {
@@ -646,4 +682,87 @@ func (s *Server) deleteHousehold(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *Server) sendHouseholdInvite(w http.ResponseWriter, r *http.Request) {
+	id, err := uuid.Parse(r.PathValue("id"))
+	if err != nil {
+		writeError(w, http.StatusBadRequest, errBadRequest, "invalid household id")
+		return
+	}
+	h, err := s.store.GetHousehold(r.Context(), id)
+	if err != nil {
+		if errors.Is(err, store.ErrNotFound) {
+			writeError(w, http.StatusNotFound, errNotFound, "household not found")
+			return
+		}
+		writeInternal(w, r, err)
+		return
+	}
+	if s.inviteMailer == nil || s.cfg.InviteBaseURL == "" {
+		writeError(w, http.StatusServiceUnavailable, "unavailable", "invitation email is not configured")
+		return
+	}
+	if strings.TrimSpace(h.Email) == "" {
+		writeError(w, http.StatusBadRequest, errBadRequest, "household has no email address")
+		return
+	}
+	if _, err := parseRecipientEmail(h.Email); err != nil {
+		writeError(w, http.StatusBadRequest, errBadRequest, "household email address is invalid")
+		return
+	}
+
+	updated, err := s.deliverHouseholdInvite(r.Context(), h)
+	if err != nil {
+		slog.Error("failed to send household invitation email",
+			"household", h.ID, "err", err)
+		writeError(w, http.StatusBadGateway, "unavailable", "could not send invitation email")
+		return
+	}
+	out := toAPIHousehold(updated)
+	sent := true
+	out.InviteMailSent = &sent
+	writeJSON(w, http.StatusOK, out)
+}
+
+func parseRecipientEmail(raw string) (string, error) {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" || strings.ContainsAny(trimmed, "\r\n") {
+		return "", errors.New("empty or invalid recipient address")
+	}
+	addr, err := mail.ParseAddress(trimmed)
+	if err != nil || addr.Address == "" {
+		return "", errors.New("invalid recipient address")
+	}
+	return addr.Address, nil
+}
+
+func (s *Server) deliverHouseholdInvite(ctx context.Context, h store.InviteHousehold) (store.InviteHousehold, error) {
+	to, err := parseRecipientEmail(h.Email)
+	if err != nil {
+		return h, err
+	}
+	ev, err := s.store.PublicInviteEvent(ctx)
+	if err != nil {
+		return h, err
+	}
+	subject, textBody, htmlBody := renderHouseholdInviteMail(h, ev.Settings, s.cfg.EventName, s.cfg.InviteBaseURL)
+
+	sendCtx, cancel := context.WithTimeout(ctx, inviteMailTimeout)
+	defer cancel()
+	if err := s.inviteMailer.SendHTML(sendCtx, to, subject, textBody, htmlBody); err != nil {
+		return h, err
+	}
+
+	updated, err := s.store.RecordHouseholdInviteSent(ctx, h.ID)
+	if err != nil {
+		// The relay already accepted the message; do not report a send failure
+		// that would make the organiser double-email the guest.
+		slog.Error("household invitation email sent, but failed to record invite_sent_at",
+			"household", h.ID, "err", err)
+		now := time.Now().UTC()
+		h.InviteSentAt = &now
+		return h, nil
+	}
+	return updated, nil
 }
