@@ -156,7 +156,15 @@ async function addTask(page, { name, owner = '', due = '', status }) {
 
   const row = page.locator('#tasksBody tr').nth(index);
   await row.locator('td').nth(0).locator('input').fill(name);
-  if (owner) await row.locator('td').nth(1).locator('input').fill(owner);
+  if (owner) {
+    const ownerCell = row.locator('td').nth(1);
+    const select = ownerCell.locator('select.owner-select');
+    if (await select.count()) {
+      await select.selectOption({ label: owner });
+    } else {
+      await ownerCell.locator('input').fill(owner);
+    }
+  }
   if (due) await row.locator('td').nth(2).locator('input').fill(due);
   if (status) await row.locator('select.status-select').selectOption(status);
   return row;

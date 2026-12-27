@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -45,7 +46,7 @@ func resolveTaskOwner(ctx context.Context, tx pgx.Tx, owner string, ownerUserID 
 	var email string
 	err := tx.QueryRow(ctx, `SELECT email FROM users WHERE id = $1`, *ownerUserID).Scan(&email)
 	if err != nil {
-		if isNotFound(err) {
+		if errors.Is(err, pgx.ErrNoRows) {
 			return "", fmt.Errorf("%w: ownerUserId references an unknown account", ErrInvalidInput)
 		}
 		return "", fmt.Errorf("tasks: %w", err)
