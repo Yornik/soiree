@@ -39,8 +39,17 @@
       deleteBtn: 'Delete',
       confirmDelete: 'Delete household "{label}" and its guest records?',
       copyCode: 'Copy code',
-      copyToken: 'Copy invite query',
+      copyToken: 'Copy invite link',
       copied: 'Copied',
+      sendInvite: 'Send invite',
+      resendInvite: 'Resend invite',
+      sendingInvite: 'Sending...',
+      inviteSent: 'Invited {date}',
+      sendInviteNow: 'Send invitation email now (when an email address is entered)',
+      savedAndInvited: 'Household added and invitation email sent.',
+      savedInviteFailed: 'Household saved, but sending the invitation email failed. Click Send invite to try again.',
+      inviteSentOk: 'Invitation email sent to {email}.',
+      inviteSendErr: 'Could not send invitation email.',
       kpiHouseholds: 'Households',
       kpiResponded: 'Responded',
       kpiAttending: 'Attending',
@@ -139,6 +148,15 @@
       copyCode: 'Kopieer code',
       copyToken: 'Kopieer uitnodigingslink',
       copied: 'Gekopieerd',
+      sendInvite: 'Verstuur uitnodiging',
+      resendInvite: 'Opnieuw versturen',
+      sendingInvite: 'Versturen...',
+      inviteSent: 'Uitgenodigd {date}',
+      sendInviteNow: 'Uitnodigingsmail direct versturen (als e-mailadres is ingevuld)',
+      savedAndInvited: 'Huishouden toegevoegd en uitnodigingsmail verstuurd.',
+      savedInviteFailed: 'Huishouden opgeslagen, maar versturen van de uitnodigingsmail mislukte. Klik op Verstuur uitnodiging om het opnieuw te proberen.',
+      inviteSentOk: 'Uitnodigingsmail verstuurd naar {email}.',
+      inviteSendErr: 'Kon uitnodigingsmail niet versturen.',
       kpiHouseholds: 'Huishoudens',
       kpiResponded: 'Gereageerd',
       kpiAttending: 'Aanwezig',
@@ -236,6 +254,15 @@
       copyCode: 'Salin kode',
       copyToken: 'Salin tautan undangan',
       copied: 'Tersalin',
+      sendInvite: 'Kirim undangan',
+      resendInvite: 'Kirim ulang',
+      sendingInvite: 'Mengirim...',
+      inviteSent: 'Diundang {date}',
+      sendInviteNow: 'Kirim email undangan sekarang (jika email diisi)',
+      savedAndInvited: 'Rumah tangga ditambahkan dan email undangan terkirim.',
+      savedInviteFailed: 'Rumah tangga tersimpan, tetapi pengiriman email undangan gagal. Klik Kirim undangan untuk mencoba lagi.',
+      inviteSentOk: 'Email undangan terkirim ke {email}.',
+      inviteSendErr: 'Gagal mengirim email undangan.',
       kpiHouseholds: 'Grup',
       kpiResponded: 'Sudah jawab',
       kpiAttending: 'Hadir',
@@ -336,6 +363,44 @@
     return (v2 && v2.isEditingLocked) ? v2.isEditingLocked() : false;
   }
 
+  function readDeploymentLanguages() {
+    var fallback = ['en', 'nl', 'id'];
+    try {
+      var elCfg = document.getElementById('soiree-config');
+      if (!elCfg) return fallback;
+      var parsed = JSON.parse(elCfg.textContent || '{}');
+      if (Array.isArray(parsed.languages) && parsed.languages.length) {
+        var valid = parsed.languages.filter(function (c) {
+          return c === 'en' || c === 'nl' || c === 'id';
+        });
+        if (valid.length) return valid;
+      }
+    } catch (e) { /* use default */ }
+    return fallback;
+  }
+
+  function languageChoices(current) {
+    var list = readDeploymentLanguages().slice();
+    if (current && list.indexOf(current) === -1) list.push(current);
+    return list;
+  }
+
+  function buildInviteLink(token) {
+    var base = String(state.inviteBaseUrl || '').replace(/\/+$/, '');
+    return base + '/i/' + encodeURIComponent(token);
+  }
+
+  function formatShortDate(iso) {
+    if (!iso) return '';
+    try {
+      var d = new Date(iso);
+      if (isNaN(d.getTime())) return String(iso).slice(0, 10);
+      return d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+    } catch (e) {
+      return String(iso).slice(0, 10);
+    }
+  }
+
   function apiReq(method, path, body) {
     var init = {
       method: method,
@@ -367,6 +432,9 @@
     search: '',
     filter: 'all', // 'all' | 'responded' | 'awaiting' | 'attending' | 'declined'
     households: [],
+    inviteBaseUrl: '',
+    inviteMailEnabled: false,
+    sendingInviteId: '',
     summary: {
       householdsTotal: 0,
       householdsResponded: 0,
@@ -405,6 +473,8 @@
       if (hhRes.status === 200 && hhRes.body) {
         state.households = hhRes.body.households || [];
         state.summary = hhRes.body.summary || state.summary;
+        state.inviteBaseUrl = hhRes.body.inviteBaseUrl || '';
+        state.inviteMailEnabled = !!hhRes.body.inviteMailEnabled;
       } else if (hhRes.status !== 401) {
         state.bannerText = tr('loadErr');
         state.bannerKind = 'error';
@@ -489,6 +559,7 @@
   }
 
   function openNewHousehold() {
+    var defaultLang = (state.draftSettings && state.draftSettings.defaultLanguage) || readDeploymentLanguages()[0] || 'en';
     state.editingHousehold = {
       mode: 'create',
       id: '',
@@ -497,8 +568,9 @@
       inviteCode: '',
       greeting: '',
       email: '',
-      language: (state.draftSettings && state.draftSettings.defaultLanguage) || 'en',
+      language: defaultLang,
       maxGuests: 2,
+      sendInvite: !!state.inviteMailEnabled,
       guests: [{ name: '', status: 'pending', dietaryTags: [], dietaryNotes: '' }]
     };
     render();
@@ -548,14 +620,16 @@
 
     var req;
     if (draft.mode === 'create') {
+      var trimmedEmail = String(draft.email || '').trim();
       req = apiReq('POST', '/households', {
         label: String(draft.label || '').trim(),
         inviteCode: String(draft.inviteCode || '').trim(),
         greeting: String(draft.greeting || '').trim(),
-        email: String(draft.email || '').trim(),
+        email: trimmedEmail,
         language: draft.language || 'en',
         maxGuests: maxG,
-        guests: cleanGuests
+        guests: cleanGuests,
+        sendInvite: !!(draft.sendInvite && trimmedEmail)
       });
     } else {
       req = apiReq('PATCH', '/households/' + encodeURIComponent(draft.id), {
@@ -572,8 +646,16 @@
     req.then(function (res) {
       if (res.status === 200 || res.status === 201) {
         state.editingHousehold = null;
-        state.bannerText = tr('savedOk');
-        state.bannerKind = 'ok';
+        if (res.status === 201 && res.body && res.body.inviteMailSent === true) {
+          state.bannerText = tr('savedAndInvited');
+          state.bannerKind = 'ok';
+        } else if (res.status === 201 && res.body && res.body.inviteMailError) {
+          state.bannerText = tr('savedInviteFailed');
+          state.bannerKind = 'error';
+        } else {
+          state.bannerText = tr('savedOk');
+          state.bannerKind = 'ok';
+        }
         return loadAll();
       }
       if (res.status === 409) {
@@ -589,6 +671,22 @@
       }
       setBanner((res.body && res.body.error) || tr('saveErr'), 'error');
     });
+  }
+
+  function sendHouseholdInvite(hh) {
+    if (isLocked() || !hh || !hh.id || state.sendingInviteId) return;
+    state.sendingInviteId = hh.id;
+    render();
+    apiReq('POST', '/households/' + encodeURIComponent(hh.id) + '/invite')
+      .then(function (res) {
+        state.sendingInviteId = '';
+        if (res.status === 200) {
+          state.bannerText = tr('inviteSentOk', { email: hh.email || '' });
+          state.bannerKind = 'ok';
+          return loadAll();
+        }
+        setBanner((res.body && res.body.message) || tr('inviteSendErr'), 'error');
+      });
   }
 
   function deleteHousehold(hh) {
@@ -731,7 +829,7 @@
     grid.appendChild(makeField(tr('fMaxGuests'), maxIn, false));
 
     var langSel = document.createElement('select');
-    ['en', 'nl', 'id'].forEach(function (code) {
+    languageChoices(draft.language).forEach(function (code) {
       var opt = document.createElement('option');
       opt.value = code;
       opt.textContent = code.toUpperCase();
@@ -760,6 +858,19 @@
     greetIn.value = draft.greeting;
     greetIn.addEventListener('input', function () { draft.greeting = greetIn.value; });
     grid.appendChild(makeField(tr('fGreeting'), greetIn, true));
+
+    if (draft.mode === 'create' && state.inviteMailEnabled) {
+      var sendWrap = el('div', 'g-field is-full');
+      var sendLbl = el('label', 'g-diet-check');
+      var sendCb = document.createElement('input');
+      sendCb.type = 'checkbox';
+      sendCb.checked = !!draft.sendInvite;
+      sendCb.addEventListener('change', function () { draft.sendInvite = sendCb.checked; });
+      sendLbl.appendChild(sendCb);
+      sendLbl.appendChild(document.createTextNode(tr('sendInviteNow')));
+      sendWrap.appendChild(sendLbl);
+      grid.appendChild(sendWrap);
+    }
 
     form.appendChild(grid);
 
@@ -994,6 +1105,9 @@
       sub.appendChild(el('span', '', String(hh.language || 'en').toUpperCase()));
       sub.appendChild(el('span', '', tr('maxSeats', { n: hh.maxGuests })));
       sub.appendChild(el('span', '', hh.respondedAt ? tr('responded') : tr('awaiting')));
+      if (hh.inviteSentAt) {
+        sub.appendChild(el('span', 'g-status g-status-attending', tr('inviteSent', { date: formatShortDate(hh.inviteSentAt) })));
+      }
       if (hh.email) sub.appendChild(el('span', '', hh.email));
       headLeft.appendChild(sub);
       head.appendChild(headLeft);
@@ -1008,9 +1122,21 @@
         var copyTokBtn = el('button', 'g-btn g-btn-sm', tr('copyToken'));
         copyTokBtn.type = 'button';
         copyTokBtn.addEventListener('click', function () {
-          copyText('?token=' + hh.inviteToken, copyTokBtn);
+          copyText(buildInviteLink(hh.inviteToken), copyTokBtn);
         });
         headRight.appendChild(copyTokBtn);
+      }
+
+      if (!locked && state.inviteMailEnabled && hh.email) {
+        var isSending = state.sendingInviteId === hh.id;
+        var inviteLabel = isSending
+          ? tr('sendingInvite')
+          : (hh.inviteSentAt ? tr('resendInvite') : tr('sendInvite'));
+        var sendBtn = el('button', 'g-btn g-btn-sm' + (hh.inviteSentAt ? '' : ' g-btn-primary'), inviteLabel);
+        sendBtn.type = 'button';
+        sendBtn.disabled = !!state.sendingInviteId;
+        sendBtn.addEventListener('click', function () { sendHouseholdInvite(hh); });
+        headRight.appendChild(sendBtn);
       }
 
       if (!locked) {
@@ -1113,7 +1239,7 @@
 
     var defLang = document.createElement('select');
     defLang.disabled = locked;
-    ['en', 'nl', 'id'].forEach(function (code) {
+    languageChoices(s.defaultLanguage).forEach(function (code) {
       var opt = document.createElement('option');
       opt.value = code;
       opt.textContent = code.toUpperCase();

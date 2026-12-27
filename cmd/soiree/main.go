@@ -144,6 +144,13 @@ func main() {
 	if accounts != nil {
 		srv = srv.WithAuth(accounts)
 	}
+	if st != nil && cfg.InviteMailEnabled() {
+		invCfg := smtpConfig(cfg.SMTP)
+		invCfg.From = cfg.EffectiveInviteSMTPFrom()
+		srv = srv.WithInviteMailer(inviteMailer{send: mailer.New(invCfg)})
+		log.Info("household invite mail enabled",
+			"from", invCfg.From, "inviteBaseURL", cfg.InviteBaseURL)
+	}
 
 	// Attachments need both halves: the bucket for the bytes, the database for
 	// everything else about a file. With either missing the routes are simply
@@ -415,6 +422,19 @@ func (m accountMailer) Send(ctx context.Context, to, subject, body string) error
 		To:      []string{to},
 		Subject: subject,
 		Text:    body,
+	})
+}
+
+// inviteMailer adapts internal/mailer for guest household invitation emails,
+// sending both a plain-text alternative and a self-contained HTML body.
+type inviteMailer struct{ send mailer.Sender }
+
+func (m inviteMailer) SendHTML(ctx context.Context, to, subject, text, html string) error {
+	return m.send.Send(ctx, mailer.Message{
+		To:      []string{to},
+		Subject: subject,
+		Text:    text,
+		HTML:    html,
 	})
 }
 

@@ -1010,3 +1010,97 @@ func TestLanguageAndSponsorsConfig(t *testing.T) {
 		}
 	})
 }
+
+func TestInviteMailConfig(t *testing.T) {
+	t.Run("uses dedicated invite sender and public invite base URL", func(t *testing.T) {
+		t.Setenv("DATABASE_URL", "postgres://user:secret@localhost/soiree")
+		t.Setenv("SOIREE_BASE_URL", "https://plan.example.test/")
+		t.Setenv("SOIREE_INVITE_BASE_URL", "https://example.test/")
+		t.Setenv("SOIREE_SMTP_HOST", "smtp.example.test")
+		t.Setenv("SOIREE_SMTP_FROM", "planner@plan.example.test")
+		t.Setenv("SOIREE_INVITE_SMTP_FROM", "Wedding RSVP <rsvp@example.test>")
+
+		c, err := Load()
+		if err != nil {
+			t.Fatalf("Load(): %v", err)
+		}
+		if c.BaseURL != "https://plan.example.test" {
+			t.Errorf("BaseURL = %q, want https://plan.example.test", c.BaseURL)
+		}
+		if c.InviteBaseURL != "https://example.test" {
+			t.Errorf("InviteBaseURL = %q, want https://example.test", c.InviteBaseURL)
+		}
+		if c.EffectiveInviteSMTPFrom() != "Wedding RSVP <rsvp@example.test>" {
+			t.Errorf("EffectiveInviteSMTPFrom = %q, want Wedding RSVP <rsvp@example.test>", c.EffectiveInviteSMTPFrom())
+		}
+		if !c.InviteMailEnabled() {
+			t.Error("InviteMailEnabled = false, want true")
+		}
+		js, err := c.ClientJSON()
+		if err != nil {
+			t.Fatalf("ClientJSON(): %v", err)
+		}
+		for _, secret := range []string{"smtp.example.test", "rsvp@example.test", "planner@plan.example.test"} {
+			if strings.Contains(string(js), secret) {
+				t.Errorf("ClientJSON() leaked %q", secret)
+			}
+		}
+	})
+
+	t.Run("falls back to SOIREE_SMTP_FROM when SOIREE_INVITE_SMTP_FROM unset", func(t *testing.T) {
+		t.Setenv("DATABASE_URL", "postgres://user:secret@localhost/soiree")
+		t.Setenv("SOIREE_BASE_URL", "https://plan.example.test")
+		t.Setenv("SOIREE_INVITE_BASE_URL", "https://example.test")
+		t.Setenv("SOIREE_SMTP_HOST", "smtp.example.test")
+		t.Setenv("SOIREE_SMTP_FROM", "planner@plan.example.test")
+
+		c, err := Load()
+		if err != nil {
+			t.Fatalf("Load(): %v", err)
+		}
+		if c.EffectiveInviteSMTPFrom() != "planner@plan.example.test" {
+			t.Errorf("EffectiveInviteSMTPFrom = %q, want planner@plan.example.test", c.EffectiveInviteSMTPFrom())
+		}
+	})
+
+	t.Run("disabled when SOIREE_INVITE_BASE_URL is unset", func(t *testing.T) {
+		t.Setenv("DATABASE_URL", "postgres://user:secret@localhost/soiree")
+		t.Setenv("SOIREE_BASE_URL", "https://plan.example.test")
+		t.Setenv("SOIREE_SMTP_HOST", "smtp.example.test")
+		t.Setenv("SOIREE_SMTP_FROM", "planner@plan.example.test")
+
+		c, err := Load()
+		if err != nil {
+			t.Fatalf("Load(): %v", err)
+		}
+		if c.InviteMailEnabled() {
+			t.Error("InviteMailEnabled = true without SOIREE_INVITE_BASE_URL, want false")
+		}
+	})
+
+	t.Run("rejects malformed SOIREE_INVITE_BASE_URL", func(t *testing.T) {
+		t.Setenv("SOIREE_INVITE_BASE_URL", "not-a-url")
+		if _, err := Load(); err == nil {
+			t.Fatal("Load() accepted invalid SOIREE_INVITE_BASE_URL")
+		}
+	})
+
+	t.Run("rejects SOIREE_INVITE_SMTP_FROM without SOIREE_SMTP_HOST", func(t *testing.T) {
+		t.Setenv("SOIREE_INVITE_SMTP_FROM", "rsvp@example.test")
+		if _, err := Load(); err == nil {
+			t.Fatal("Load() accepted SOIREE_INVITE_SMTP_FROM without SOIREE_SMTP_HOST")
+		}
+	})
+
+	t.Run("rejects malformed SOIREE_INVITE_SMTP_FROM", func(t *testing.T) {
+		t.Setenv("DATABASE_URL", "postgres://user:secret@localhost/soiree")
+		t.Setenv("SOIREE_BASE_URL", "https://plan.example.test")
+		t.Setenv("SOIREE_SMTP_HOST", "smtp.example.test")
+		t.Setenv("SOIREE_SMTP_FROM", "planner@plan.example.test")
+		t.Setenv("SOIREE_INVITE_SMTP_FROM", "not-an-address")
+
+		if _, err := Load(); err == nil {
+			t.Fatal("Load() accepted invalid SOIREE_INVITE_SMTP_FROM")
+		}
+	})
+}

@@ -151,6 +151,7 @@ type InviteHousehold struct {
 	SongRequest     string        `db:"song_request"`
 	Message         string        `db:"message"`
 	RespondedAt     *time.Time    `db:"responded_at"`
+	InviteSentAt    *time.Time    `db:"invite_sent_at"`
 	Revision        int64         `db:"revision"`
 	UpdatedBy       *uuid.UUID    `db:"updated_by"`
 	CreatedAt       time.Time     `db:"created_at"`
@@ -220,8 +221,8 @@ const publicInviteSettingsCols = `title, edition_label, subtitle, story, event_d
 	dress_code, gift_note, contact_email, default_language, revision, updated_by, updated_at`
 
 const inviteHouseholdCols = `id, label, invite_code, invite_token, greeting, email, language,
-	max_guests, invited_segments, song_request, message, responded_at, revision, updated_by,
-	created_at, updated_at`
+	max_guests, invited_segments, song_request, message, responded_at, invite_sent_at, revision,
+	updated_by, created_at, updated_at`
 
 const inviteGuestCols = `id, household_id, position, name, status, dietary_tags, dietary_notes, updated_at`
 
@@ -528,7 +529,7 @@ func scanHousehold(row pgx.Row) (InviteHousehold, error) {
 	err := row.Scan(
 		&h.ID, &h.Label, &h.InviteCode, &h.InviteToken, &h.Greeting, &h.Email,
 		&h.Language, &h.MaxGuests, &segRaw, &h.SongRequest, &h.Message,
-		&h.RespondedAt, &h.Revision, &h.UpdatedBy, &h.CreatedAt, &h.UpdatedAt,
+		&h.RespondedAt, &h.InviteSentAt, &h.Revision, &h.UpdatedBy, &h.CreatedAt, &h.UpdatedAt,
 	)
 	if err != nil {
 		return InviteHousehold{}, notFound(err, EntityInviteHouseholds)
@@ -894,6 +895,40 @@ func (s *Store) DeleteHousehold(ctx context.Context, id uuid.UUID, revision int6
 		return conflict(EntityInviteHouseholds, id, revision, cur, rerr)
 	}
 	return err
+}
+
+// RecordHouseholdInviteSent stamps invite_sent_at on a household after an
+// invitation email has been accepted by the SMTP relay and audits the change.
+func (s *Store) RecordHouseholdInviteSent(ctx context.Context, id uuid.UUID) (InviteHousehold, error) {
+	actor := resolveActor(ctx, nil)
+	return inTx(ctx, s, func(tx pgx.Tx) (InviteHousehold, error) {
+		before, err := scanHousehold(tx.QueryRow(ctx,
+			`SELECT `+inviteHouseholdCols+` FROM invite_households WHERE id = $1 FOR UPDATE`, id))
+		if err != nil {
+			return InviteHousehold{}, err
+		}
+		after, err := scanHousehold(tx.QueryRow(ctx, `
+			UPDATE invite_households
+			   SET invite_sent_at = now(),
+			       revision = revision + 1,
+			       updated_by = $1,
+			       updated_at = now()
+			 WHERE id = $2
+			 RETURNING `+inviteHouseholdCols,
+			actor, id))
+		if err != nil {
+			return InviteHousehold{}, fmt.Errorf("invite_households: record invite sent: %w", err)
+		}
+		guests, err := loadGuestsByHousehold(ctx, tx, after.ID)
+		if err != nil {
+			return InviteHousehold{}, err
+		}
+		after.Guests = guests
+		if err := recordUpdate(ctx, tx, EntityInviteHouseholds, after.ID, revisionOf(after), before, after, actor); err != nil {
+			return InviteHousehold{}, err
+		}
+		return after, nil
+	})
 }
 
 // SubmitPublicRSVP handles an initial guest RSVP submission from the public

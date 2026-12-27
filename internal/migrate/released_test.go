@@ -28,6 +28,7 @@ var releasedChecksums = map[string]string{
 	"0014_user_language.sql":                     "f1b633f727c83e5054ad5dd441a10921fadd54e331f6941da81f7ffc8ff7d7ca",
 	"0015_public_invites.sql":                    "c3d396be92cb04f3cbc885da894e5418f0f0f7d64f6a2a67c6b7e02bfc024431",
 	"0016_sponsors_toggle_and_task_assignee.sql": "722a3136d8e08d3e616616fcd4efd2548c4e172cbda915a83d2a20f636208035",
+	"0017_household_invite_sent.sql":             "c10b970dd0cba2bb61db3fa465e8e1e95ee82e7e173eec866487254d84561c4a",
 }
 
 // TestReleasedMigrationsAreUnchanged is the guard behind the house rule, and

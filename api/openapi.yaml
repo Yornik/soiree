@@ -2188,8 +2188,8 @@ paths:
       tags: [invitations]
       summary: List all guest households and RSVP counts.
       description: |
-        Return all guest households with their guests and aggregate attendance
-        counts.
+        Return all guest households with their guests, aggregate attendance
+        counts, and invitation email availability.
       responses:
         '200':
           description: The households and summary counts.
@@ -2197,7 +2197,7 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [households, summary]
+                required: [households, summary, inviteBaseUrl, inviteMailEnabled]
                 properties:
                   households:
                     type: array
@@ -2205,6 +2205,12 @@ paths:
                       $ref: '#/components/schemas/InviteHousehold'
                   summary:
                     $ref: '#/components/schemas/InviteSummary'
+                  inviteBaseUrl:
+                    type: string
+                    description: Public invitation origin configured by SOIREE_INVITE_BASE_URL.
+                  inviteMailEnabled:
+                    type: boolean
+                    description: True when both SMTP and SOIREE_INVITE_BASE_URL are configured.
         '401':
           $ref: '#/components/responses/Unauthorized'
     post:
@@ -2213,7 +2219,9 @@ paths:
       summary: Create a guest household.
       description: |
         Create a guest household with optional pre-populated guests. Leave
-        `inviteCode` empty to generate a code automatically.
+        `inviteCode` empty to generate a code automatically. Set `sendInvite`
+        to `true` to email the personal invitation link immediately when the
+        household has an email address and invitation mail is configured.
       requestBody:
         required: true
         content:
@@ -2316,6 +2324,46 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/StaleRevision'
+
+  /households/{id}/invite:
+    post:
+      operationId: sendHouseholdInvite
+      tags: [invitations]
+      summary: Send or resend a household invitation email.
+      description: |
+        Send the personal invitation link and invite code to the household
+        email address using the configured invitation sender and public
+        invitation base URL. Records `inviteSentAt` after the SMTP relay
+        accepts the message.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: The invitation email was accepted by the SMTP relay.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InviteHousehold'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '502':
+          description: The SMTP relay rejected or failed to deliver the invitation email.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '503':
+          description: Invitation email is not configured on this server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
 
 components:
 
@@ -3858,6 +3906,7 @@ components:
         - songRequest
         - message
         - respondedAt
+        - inviteSentAt
         - revision
         - createdAt
         - updatedAt
@@ -3877,6 +3926,13 @@ components:
         songRequest: { type: string }
         message: { type: string }
         respondedAt: { type: [string, 'null'], format: date-time }
+        inviteSentAt: { type: [string, 'null'], format: date-time }
+        inviteMailSent:
+          type: boolean
+          description: Present when an invitation email send was attempted during this request.
+        inviteMailError:
+          type: string
+          description: Present when creating the household succeeded but sending the invitation email failed.
         revision: { type: integer, minimum: 1 }
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
@@ -3902,6 +3958,9 @@ components:
         guests:
           type: array
           items: { $ref: '#/components/schemas/InviteGuestInput' }
+        sendInvite:
+          type: boolean
+          description: Send the household invitation email immediately after creation when email and invite mail are configured.
 
     HouseholdPatch:
       type: object

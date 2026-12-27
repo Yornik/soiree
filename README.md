@@ -106,6 +106,7 @@ soiree reads all configuration from environment variables at startup. No event d
 | `SOIREE_LISTEN_ADDR` | `:8080` | HTTP listen address for the planner and API. |
 | `SOIREE_METRICS_ADDR` | `:9090` | Separate listen address for Prometheus `/metrics`. Must differ from `SOIREE_LISTEN_ADDR`. |
 | `SOIREE_BASE_URL` | *(unset)* | External origin (for example `https://soiree.example.test`) used for mailed links and WebAuthn passkeys. Required when SMTP is set. |
+| `SOIREE_INVITE_BASE_URL` | *(unset)* | Public guest invitation origin (for example `https://party.example.test`). Used for household invitation email links and organiser invite links. |
 | `SOIREE_TRUST_PROXY_HEADERS` | `false` | Trust `X-Forwarded-For` for rate-limit client keys. Keep `false` unless behind a trusted proxy. |
 | `SOIREE_ALLOW_INDEXING` | `false` | When `false`, serves a disallow-all `robots.txt` and `X-Robots-Tag: noindex, nofollow`. |
 | `SOIREE_CSP` | `on` | Send the built-in strict Content-Security-Policy header (`on` or `off`). |
@@ -131,6 +132,7 @@ Configure all required SMTP variables or leave all unset. Partial SMTP configura
 | `SOIREE_SMTP_USER` | *(unset)* | SMTP username (must be paired with password). |
 | `SOIREE_SMTP_PASSWORD` | *(unset)* | SMTP password (must be paired with username). |
 | `SOIREE_SMTP_FROM` | *(unset)* | Sender email address for account links and deadline digests. |
+| `SOIREE_INVITE_SMTP_FROM` | *`SOIREE_SMTP_FROM`* | Optional sender email address for guest household invitation emails (supports display names such as `Wedding RSVP <rsvp@example.test>`). |
 
 ### Deadline reminders
 
