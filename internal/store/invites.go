@@ -915,7 +915,7 @@ func (s *Store) RecordHouseholdInviteSent(ctx context.Context, id uuid.UUID) (In
 			       updated_at = now()
 			 WHERE id = $2
 			 RETURNING `+inviteHouseholdCols,
-			actor, id))
+			actor.ID, id))
 		if err != nil {
 			return InviteHousehold{}, fmt.Errorf("invite_households: record invite sent: %w", err)
 		}

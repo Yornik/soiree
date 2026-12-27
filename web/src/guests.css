@@ -289,6 +289,7 @@
 }
 
 #panel-guests .g-card {
+  min-width: 0;
   border: 1px solid var(--rule);
   border-radius: var(--radius-md, 8px);
   padding: 18px;
@@ -340,8 +341,15 @@
   gap: 14px;
 }
 
+#panel-guests .g-table-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
 #panel-guests .g-guests-table {
   width: 100%;
+  min-width: 0;
   border-collapse: collapse;
   font-size: 0.86rem;
 }
@@ -353,6 +361,7 @@
   border-top: 1px solid var(--rule);
   vertical-align: top;
   color: var(--ink);
+  overflow-wrap: anywhere;
 }
 
 #panel-guests .g-guests-table th {
@@ -366,6 +375,7 @@
 
 #panel-guests .g-status {
   display: inline-block;
+  white-space: nowrap;
   font-size: 0.72rem;
   font-weight: 600;
   text-transform: uppercase;
