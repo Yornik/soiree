@@ -1179,7 +1179,9 @@
           tbody.appendChild(trRow);
         });
         table.appendChild(tbody);
-        card.appendChild(table);
+        var tableWrap = el('div', 'g-table-wrap');
+        tableWrap.appendChild(table);
+        card.appendChild(tableWrap);
       }
 
       if ((hh.songRequest || '').trim() || (hh.message || '').trim()) {
