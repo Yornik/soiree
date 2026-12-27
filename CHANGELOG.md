@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.9.3](https://github.com/Yornik/soiree/compare/v1.9.2...v1.9.3) (2026-12-27)
+
+
+### Bug Fixes
+
+* **invites:** note in email that personal link locks after first reply ([#179](https://github.com/Yornik/soiree/issues/179)) ([b32fead](https://github.com/Yornik/soiree/commit/b32feadef60cb6fb4d112f98c970eb75ce47dff5))
+
 ## [1.9.2](https://github.com/Yornik/soiree/compare/v1.9.1...v1.9.2) (2026-12-27)
 
 

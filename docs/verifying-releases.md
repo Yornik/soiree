@@ -56,7 +56,7 @@ this line at the newest release so the page never advertises an old one:
 <!-- x-release-please-start-version -->
 
 ```sh
-TAG=v1.9.2   # or whichever release you are checking
+TAG=v1.9.3   # or whichever release you are checking
 ```
 
 <!-- x-release-please-end -->
