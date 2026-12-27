@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.7.0](https://github.com/Yornik/soiree/compare/v1.6.0...v1.7.0) (2026-12-27)
+
+
+### Features
+
+* add sponsors toggle, task owner accounts, and UI fixes ([#168](https://github.com/Yornik/soiree/issues/168)) ([0f0677b](https://github.com/Yornik/soiree/commit/0f0677bbbf997f9950ba88f325ec43bdc1b51a4b))
+
 ## [1.6.0](https://github.com/Yornik/soiree/compare/v1.5.0...v1.6.0) (2026-12-27)
 
 
