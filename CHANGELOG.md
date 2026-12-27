@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.9.1](https://github.com/Yornik/soiree/compare/v1.9.0...v1.9.1) (2026-12-27)
+
+
+### Bug Fixes
+
+* **guests:** record invite_sent_at actor ID and fix guest table overflow ([#175](https://github.com/Yornik/soiree/issues/175)) ([b822b03](https://github.com/Yornik/soiree/commit/b822b03d8ce53a2a06a652eb3752b201e9353ddb))
+
 ## [1.9.0](https://github.com/Yornik/soiree/compare/v1.8.0...v1.9.0) (2026-12-27)
 
 
