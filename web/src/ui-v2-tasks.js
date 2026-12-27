@@ -23,6 +23,20 @@
     en: {
       urgency: 'Urgency',
       sort: 'Sort',
+      view: 'View',
+      viewList: 'List',
+      viewBoard: 'Board',
+      viewAria: 'Task layout',
+      boardAria: 'Task Kanban board',
+      colNotStarted: 'Not started',
+      colInProgress: 'In progress',
+      colDone: 'Done',
+      addInCol: '+ Add',
+      moveLeft: 'Move back',
+      moveRight: 'Move forward',
+      editTask: 'Edit',
+      untitled: 'Untitled task',
+      emptyCol: 'No tasks',
       toolbarAria: 'Task view controls',
       ownerAria: 'Filter tasks by owner',
       sortAria: 'Sort tasks',
@@ -32,6 +46,20 @@
     nl: {
       urgency: 'Urgentie',
       sort: 'Sorteren',
+      view: 'Weergave',
+      viewList: 'Lijst',
+      viewBoard: 'Bord',
+      viewAria: 'Taakindeling',
+      boardAria: 'Kanban-bord voor taken',
+      colNotStarted: 'Niet gestart',
+      colInProgress: 'Bezig',
+      colDone: 'Klaar',
+      addInCol: '+ Toevoegen',
+      moveLeft: 'Terugzetten',
+      moveRight: 'Verderzetten',
+      editTask: 'Bewerken',
+      untitled: 'Naamloze taak',
+      emptyCol: 'Geen taken',
       toolbarAria: 'Taakweergave',
       ownerAria: 'Taken filteren op eigenaar',
       sortAria: 'Taken sorteren',
@@ -41,6 +69,20 @@
     id: {
       urgency: 'Prioritas',
       sort: 'Urutkan',
+      view: 'Tampilan',
+      viewList: 'Daftar',
+      viewBoard: 'Papan',
+      viewAria: 'Tata letak tugas',
+      boardAria: 'Papan Kanban tugas',
+      colNotStarted: 'Belum mulai',
+      colInProgress: 'Berjalan',
+      colDone: 'Selesai',
+      addInCol: '+ Tambah',
+      moveLeft: 'Pindah mundur',
+      moveRight: 'Pindah maju',
+      editTask: 'Ubah',
+      untitled: 'Tugas tanpa judul',
+      emptyCol: 'Belum ada tugas',
       toolbarAria: 'Kontrol tampilan tugas',
       ownerAria: 'Saring tugas menurut penanggung jawab',
       sortAria: 'Urutkan tugas',
@@ -65,9 +107,11 @@
   var overdueOnly = false;
   var hideDone = false;
   var sortMode = 'plan'; // 'plan' | 'urgency'
+  var viewMode = 'list'; // 'list' | 'board'
   var selectedOwner = ''; // normalized lowercase owner key, '' = All
   var domIsReordered = false;
   var lastOwnerSig = '';
+  var draggedTaskId = '';
 
   function normalizeOwner(raw) {
     var clean = String(raw || '').trim().replace(/\s+/g, ' ');
@@ -328,8 +372,37 @@
   sortGroup.appendChild(sortLabelEl);
   sortGroup.appendChild(sortSeg);
 
+  // View toggle (List default vs Kanban board)
+  var viewGroup = document.createElement('div');
+  viewGroup.className = 'v2-task-group v2-view-group';
+
+  var viewLabelEl = document.createElement('span');
+  viewLabelEl.className = 'v2-group-label';
+
+  var viewSeg = document.createElement('div');
+  viewSeg.className = 'v2-seg';
+  viewSeg.setAttribute('role', 'group');
+
+  var viewListBtn = document.createElement('button');
+  viewListBtn.type = 'button';
+  viewListBtn.className = 'v2-sort-btn active';
+  viewListBtn.setAttribute('data-view', 'list');
+  viewListBtn.setAttribute('aria-pressed', 'true');
+
+  var viewBoardBtn = document.createElement('button');
+  viewBoardBtn.type = 'button';
+  viewBoardBtn.className = 'v2-sort-btn';
+  viewBoardBtn.setAttribute('data-view', 'board');
+  viewBoardBtn.setAttribute('aria-pressed', 'false');
+
+  viewSeg.appendChild(viewListBtn);
+  viewSeg.appendChild(viewBoardBtn);
+  viewGroup.appendChild(viewLabelEl);
+  viewGroup.appendChild(viewSeg);
+
   mainRow.appendChild(quickGroup);
   mainRow.appendChild(metaGroup);
+  mainRow.appendChild(viewGroup);
   mainRow.appendChild(sortGroup);
 
   // Dynamic Owner chips row
@@ -374,6 +447,219 @@
     tableWrap.appendChild(emptyNotice);
   }
 
+  // Tasks-backed Kanban board container (hidden by default; shown in board view).
+  var kanbanWrap = document.createElement('div');
+  kanbanWrap.id = 'v2TaskKanban';
+  kanbanWrap.className = 'v2-only v2-kanban';
+  kanbanWrap.setAttribute('role', 'region');
+  kanbanWrap.hidden = true;
+  if (tableWrap && tableWrap.parentNode) {
+    tableWrap.parentNode.insertBefore(kanbanWrap, tableWrap.nextSibling);
+  }
+
+  var KANBAN_COLS = [
+    { status: 'not-started', labelKey: 'colNotStarted', prev: null, next: 'in-progress' },
+    { status: 'in-progress', labelKey: 'colInProgress', prev: 'not-started', next: 'done' },
+    { status: 'done', labelKey: 'colDone', prev: 'in-progress', next: null }
+  ];
+
+  function renderKanban(tasks, today, todayDay) {
+    var showBoard = isModern() && viewMode === 'board';
+    kanbanWrap.hidden = !showBoard;
+    panel.classList.toggle('v2-board-active', showBoard);
+    if (!showBoard) return;
+
+    kanbanWrap.setAttribute('aria-label', tr('boardAria'));
+    kanbanWrap.textContent = '';
+
+    var locked = v2.isEditingLocked ? v2.isEditingLocked() : false;
+    var activeFilter = getActiveStatusFilter();
+    var filtered = tasks.filter(function (tk) {
+      if (activeFilter !== 'all' && tk.status !== activeFilter) return false;
+      if (overdueOnly && !isOverdue(tk, today)) return false;
+      if (hideDone && tk.status === 'done') return false;
+      if (selectedOwner && normalizeOwner(tk.owner).key !== selectedOwner) return false;
+      return true;
+    });
+
+    if (sortMode === 'urgency') {
+      filtered = filtered.slice().sort(function (a, b) {
+        var ba = urgencyBucket(a, today);
+        var bb = urgencyBucket(b, today);
+        if (ba !== bb) return ba - bb;
+        var da = a.due ? String(a.due) : '';
+        var db = b.due ? String(b.due) : '';
+        if (da && db && da !== db) return da < db ? -1 : 1;
+        if (da && !db) return -1;
+        if (!da && db) return 1;
+        return 0;
+      });
+    }
+
+    KANBAN_COLS.forEach(function (colDef) {
+      var colTasks = filtered.filter(function (tk) { return (tk.status || 'not-started') === colDef.status; });
+
+      var col = document.createElement('section');
+      col.className = 'v2-kanban-col';
+      col.setAttribute('data-col-status', colDef.status);
+
+      col.addEventListener('dragover', function (ev) {
+        if (locked || !draggedTaskId) return;
+        ev.preventDefault();
+        col.classList.add('is-drag-over');
+      });
+      col.addEventListener('dragleave', function () {
+        col.classList.remove('is-drag-over');
+      });
+      col.addEventListener('drop', function (ev) {
+        ev.preventDefault();
+        col.classList.remove('is-drag-over');
+        if (locked) return;
+        var tid = (ev.dataTransfer && ev.dataTransfer.getData('text/plain')) || draggedTaskId;
+        draggedTaskId = '';
+        if (tid && v2.setTaskStatus) {
+          v2.setTaskStatus(tid, colDef.status);
+        }
+      });
+
+      var head = document.createElement('header');
+      head.className = 'v2-kanban-head';
+      var title = document.createElement('h3');
+      title.className = 'v2-kanban-title';
+      title.textContent = tr(colDef.labelKey);
+      var count = document.createElement('span');
+      count.className = 'v2-kanban-count';
+      count.textContent = String(colTasks.length);
+      head.appendChild(title);
+      head.appendChild(count);
+      col.appendChild(head);
+
+      var list = document.createElement('div');
+      list.className = 'v2-kanban-list';
+
+      if (colTasks.length === 0) {
+        var empty = document.createElement('p');
+        empty.className = 'v2-kanban-empty';
+        empty.textContent = tr('emptyCol');
+        list.appendChild(empty);
+      } else {
+        colTasks.forEach(function (tk) {
+          var card = document.createElement('article');
+          card.className = 'v2-kanban-card';
+          if (isOverdue(tk, today)) card.classList.add('is-overdue');
+          if (tk.status === 'done') card.classList.add('is-done');
+          card.setAttribute('data-task-id', tk.id || '');
+          if (!locked && tk.id) {
+            card.draggable = true;
+            card.addEventListener('dragstart', function (ev) {
+              draggedTaskId = tk.id;
+              card.classList.add('is-dragging');
+              if (ev.dataTransfer) {
+                ev.dataTransfer.effectAllowed = 'move';
+                ev.dataTransfer.setData('text/plain', tk.id);
+              }
+            });
+            card.addEventListener('dragend', function () {
+              draggedTaskId = '';
+              card.classList.remove('is-dragging');
+            });
+          }
+
+          var cardTitle = document.createElement('p');
+          cardTitle.className = 'v2-kanban-card-title';
+          cardTitle.textContent = (tk.name || '').trim() || tr('untitled');
+          card.appendChild(cardTitle);
+
+          var meta = document.createElement('div');
+          meta.className = 'v2-kanban-card-meta';
+          if ((tk.owner || '').trim()) {
+            var ownerBadge = document.createElement('span');
+            ownerBadge.className = 'v2-kanban-pill';
+            ownerBadge.textContent = tk.owner.trim();
+            meta.appendChild(ownerBadge);
+          }
+          if (tk.due) {
+            var dueBadge = document.createElement('span');
+            dueBadge.className = 'v2-kanban-pill v2-kanban-due';
+            var dueDay = parseISODay(tk.due);
+            if (tk.status !== 'done' && dueDay !== null && todayDay !== null && dueDay < todayDay) {
+              dueBadge.classList.add('is-late');
+            }
+            dueBadge.textContent = tk.due;
+            meta.appendChild(dueBadge);
+          }
+          if (meta.childNodes.length) card.appendChild(meta);
+
+          var actions = document.createElement('div');
+          actions.className = 'v2-kanban-card-actions';
+
+          if (!locked && colDef.prev) {
+            var leftBtn = document.createElement('button');
+            leftBtn.type = 'button';
+            leftBtn.className = 'v2-kanban-act';
+            leftBtn.textContent = '\u2190';
+            leftBtn.title = tr('moveLeft');
+            leftBtn.setAttribute('aria-label', tr('moveLeft'));
+            leftBtn.addEventListener('click', function () {
+              if (v2.setTaskStatus) v2.setTaskStatus(tk.id, colDef.prev);
+            });
+            actions.appendChild(leftBtn);
+          }
+          if (!locked && colDef.next) {
+            var rightBtn = document.createElement('button');
+            rightBtn.type = 'button';
+            rightBtn.className = 'v2-kanban-act';
+            rightBtn.textContent = '\u2192';
+            rightBtn.title = tr('moveRight');
+            rightBtn.setAttribute('aria-label', tr('moveRight'));
+            rightBtn.addEventListener('click', function () {
+              if (v2.setTaskStatus) v2.setTaskStatus(tk.id, colDef.next);
+            });
+            actions.appendChild(rightBtn);
+          }
+          var editBtn = document.createElement('button');
+          editBtn.type = 'button';
+          editBtn.className = 'v2-kanban-act v2-kanban-edit';
+          editBtn.textContent = tr('editTask');
+          editBtn.addEventListener('click', function () {
+            viewMode = 'list';
+            sync({ allowReorder: false, allowHideFocused: false });
+            var row = tasksBody.querySelector('tr[data-task-id="' + tk.id + '"] input');
+            if (row) row.focus();
+          });
+          actions.appendChild(editBtn);
+
+          card.appendChild(actions);
+          list.appendChild(card);
+        });
+      }
+
+      col.appendChild(list);
+
+      if (!locked) {
+        var addBtn = document.createElement('button');
+        addBtn.type = 'button';
+        addBtn.className = 'v2-kanban-add';
+        addBtn.textContent = tr('addInCol');
+        addBtn.addEventListener('click', function () {
+          if (!v2.addTaskWithStatus) return;
+          overdueOnly = false;
+          selectedOwner = '';
+          var created = v2.addTaskWithStatus(colDef.status, '');
+          if (created) {
+            viewMode = 'list';
+            sync({ allowReorder: false, allowHideFocused: false });
+            var rowInput = tasksBody.querySelector('tr[data-task-id="' + created.id + '"] input');
+            if (rowInput) rowInput.focus();
+          }
+        });
+        col.appendChild(addBtn);
+      }
+
+      kanbanWrap.appendChild(col);
+    });
+  }
+
   // ---------- Classic cleanup ----------
   function restoreClassic() {
     var rows = getTaskRows();
@@ -388,6 +674,8 @@
       restorePlanOrder(rows, taskMap);
     }
     emptyNotice.hidden = true;
+    kanbanWrap.hidden = true;
+    panel.classList.remove('v2-board-active');
   }
 
   function getTaskRows() {
@@ -655,6 +943,17 @@
     } else {
       emptyNotice.hidden = true;
     }
+
+    viewLabelEl.textContent = tr('view');
+    viewSeg.setAttribute('aria-label', tr('viewAria'));
+    viewListBtn.textContent = tr('viewList');
+    viewBoardBtn.textContent = tr('viewBoard');
+    viewListBtn.classList.toggle('active', viewMode === 'list');
+    viewListBtn.setAttribute('aria-pressed', String(viewMode === 'list'));
+    viewBoardBtn.classList.toggle('active', viewMode === 'board');
+    viewBoardBtn.setAttribute('aria-pressed', String(viewMode === 'board'));
+
+    renderKanban(tasks, today, todayDay);
   }
 
   function clearAllV2(moveFocus) {
@@ -698,6 +997,18 @@
     if (sortMode === 'urgency') return;
     sortMode = 'urgency';
     sync({ allowReorder: true, allowHideFocused: true });
+  });
+
+  viewListBtn.addEventListener('click', function () {
+    if (viewMode === 'list') return;
+    viewMode = 'list';
+    sync({ allowReorder: false, allowHideFocused: false });
+  });
+
+  viewBoardBtn.addEventListener('click', function () {
+    if (viewMode === 'board') return;
+    viewMode = 'board';
+    sync({ allowReorder: false, allowHideFocused: false });
   });
 
   ownerChipsEl.addEventListener('click', function (ev) {

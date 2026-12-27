@@ -106,6 +106,8 @@ soiree reads all configuration from environment variables at startup. No event d
 | `SOIREE_TRUST_PROXY_HEADERS` | `false` | Trust `X-Forwarded-For` for rate-limit client keys. Keep `false` unless behind a trusted proxy. |
 | `SOIREE_ALLOW_INDEXING` | `false` | When `false`, serves a disallow-all `robots.txt` and `X-Robots-Tag: noindex, nofollow`. |
 | `SOIREE_CSP` | `on` | Send the built-in strict Content-Security-Policy header (`on` or `off`). |
+| `SOIREE_INTERNAL_LISTEN_ADDR` | *(unset)* | Optional ClusterIP-only listen address (for example `:8081`) for the private public-invite backend API. Must be paired with `SOIREE_INTERNAL_TOKEN` and `DATABASE_URL`. |
+| `SOIREE_INTERNAL_TOKEN` | *(unset)* | Scoped bearer token (minimum 16 characters) for the private public-invite backend API. |
 
 ### Accounts
 
@@ -240,7 +242,7 @@ go run ./cmd/soiree-import -mapping mapping.json -o plan.json plan.ods
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md) for build gates and review rules, and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) for community standards.
 
-Report security vulnerabilities privately through [GitHub Security Advisories](https://github.com/Yornik/soiree/security/advisories/new). See [SECURITY.md](SECURITY.md) for scope and response rules, and [docs/security-design.md](docs/security-design.md) for the security architecture, audit log, and residual risks.
+Report security vulnerabilities privately through [GitHub Security Advisories](https://github.com/Yornik/soiree/security/advisories/new). See [SECURITY.md](SECURITY.md) for scope and response rules, [docs/security-design.md](docs/security-design.md) for the security architecture, audit log, and residual risks, and [docs/public-invite-api.md](docs/public-invite-api.md) for the private public-invite API.
 
 ## License
 

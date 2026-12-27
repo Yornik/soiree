@@ -94,6 +94,7 @@ func (s *Server) routeAPI(mux *http.ServeMux) {
 	register(api, phaseEntity(s.store, currency))
 	register(api, programmeEntity(s.store, currency))
 	api.HandleFunc("PATCH /settings", patchSettings(s.store, currency))
+	s.routeInvites(api)
 	if s.files != nil {
 		s.files.route(api)
 	}

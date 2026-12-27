@@ -39,6 +39,13 @@ type Config struct {
 	// container's main port, and the deployment manifests already point there.
 	MetricsAddr string
 
+	// InternalListenAddr binds a private listener for the stateless public
+	// invite frontend (e.g. ":8081"). Empty disables it. Kept on its own
+	// port — never exposed on the organiser ingress — and authenticated with
+	// a constant-time bearer check against InternalToken.
+	InternalListenAddr string
+	InternalToken      string `json:"-"`
+
 	// DatabaseURL is the PostgreSQL DSN. Empty is a supported configuration
 	// rather than a missing one: with no DSN the binary serves the frontend
 	// alone and the API is not mounted at all, which is exactly what a bare
@@ -542,8 +549,40 @@ func Load() (Config, error) {
 	if err := c.loadAttachments(); err != nil {
 		return Config{}, err
 	}
+	if err := c.loadInternalAPI(); err != nil {
+		return Config{}, err
+	}
 
 	return c, nil
+}
+
+// loadInternalAPI validates the optional private listener used by a stateless
+// public invitation frontend. Both the listen address and the bearer token must
+// be present together, and the listener requires a database so a misconfigured
+// deployment fails at startup rather than serving 503s.
+func (c *Config) loadInternalAPI() error {
+	c.InternalListenAddr = strings.TrimSpace(os.Getenv("SOIREE_INTERNAL_LISTEN_ADDR"))
+	c.InternalToken = strings.TrimSpace(os.Getenv("SOIREE_INTERNAL_TOKEN"))
+
+	if c.InternalListenAddr == "" && c.InternalToken == "" {
+		return nil
+	}
+	if c.InternalListenAddr == "" {
+		return errors.New("SOIREE_INTERNAL_TOKEN is set without SOIREE_INTERNAL_LISTEN_ADDR")
+	}
+	if len(c.InternalToken) < 16 {
+		return errors.New("SOIREE_INTERNAL_TOKEN must be at least 16 characters when SOIREE_INTERNAL_LISTEN_ADDR is set")
+	}
+	if c.DatabaseURL == "" {
+		return errors.New("SOIREE_INTERNAL_LISTEN_ADDR requires DATABASE_URL")
+	}
+	if c.InternalListenAddr == c.ListenAddr {
+		return fmt.Errorf("SOIREE_INTERNAL_LISTEN_ADDR must differ from SOIREE_LISTEN_ADDR; both are %q", c.ListenAddr)
+	}
+	if c.InternalListenAddr == c.MetricsAddr {
+		return fmt.Errorf("SOIREE_INTERNAL_LISTEN_ADDR must differ from SOIREE_METRICS_ADDR; both are %q", c.MetricsAddr)
+	}
+	return nil
 }
 
 // loadAttachments reads the bucket, and refuses a half-configured one.

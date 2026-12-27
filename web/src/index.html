@@ -18,6 +18,7 @@
 <link rel="stylesheet" href="{{ .Asset "design-v2-overview.css" }}">
 <link rel="stylesheet" href="{{ .Asset "design-v2-budget.css" }}">
 <link rel="stylesheet" href="{{ .Asset "design-v2-tasks.css" }}">
+<link rel="stylesheet" href="{{ .Asset "guests.css" }}">
 <link rel="manifest" href="{{ .Asset "manifest.webmanifest" }}">
 <!--
   Runtime configuration, injected by the server from environment variables.
@@ -160,6 +161,9 @@
     <button class="tab-btn" type="button" role="tab" id="tab-tasks"
             aria-controls="panel-tasks" aria-selected="false" tabindex="-1" data-tab="tasks"
             data-i18n="tab.tasks">Tasks</button>
+    <button class="tab-btn" type="button" role="tab" id="tab-guests"
+            aria-controls="panel-guests" aria-selected="false" tabindex="-1" data-tab="guests"
+            data-i18n="tab.guests" hidden>Guests</button>
   </nav>
 
   <!-- OVERVIEW -->
@@ -467,6 +471,9 @@
     <button class="add-row-btn" type="button" id="addTaskRow" data-i18n="k.add">Add task</button>
   </div>
 
+  <!-- GUESTS & PUBLIC INVITE -->
+  <div class="tab-panel" id="panel-guests" role="tabpanel" aria-labelledby="tab-guests" tabindex="0"></div>
+
   <div class="data-tools">
     <button class="ghost-btn" type="button" id="exportData" data-i18n="d.export">Export data (JSON)</button>
     <button class="ghost-btn" type="button" id="importData" data-i18n="d.import">Import data…</button>
@@ -707,5 +714,6 @@
 <script src="{{ .Asset "ui-v2-overview.js" }}" defer></script>
 <script src="{{ .Asset "ui-v2-budget.js" }}" defer></script>
 <script src="{{ .Asset "ui-v2-tasks.js" }}" defer></script>
+<script src="{{ .Asset "ui-guests.js" }}" defer></script>
 </body>
 </html>

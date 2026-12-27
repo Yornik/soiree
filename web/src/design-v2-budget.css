@@ -904,6 +904,25 @@
       transition: none;
     }
   }
+
+  :root[data-design="modern"] #panel-budget .v2-vendor-badge {
+    display: inline-block;
+    margin-top: 4px;
+    font: inherit;
+    font-size: 11px;
+    padding: 1px 7px;
+    border: 1px solid var(--v2-border, var(--line));
+    border-radius: 3px;
+    background: var(--v2-surface-2, var(--bg));
+    color: var(--ink-muted, var(--muted));
+    cursor: pointer;
+  }
+
+  :root[data-design="modern"] #panel-budget .v2-vendor-badge:hover,
+  :root[data-design="modern"] #panel-budget .v2-vendor-badge:focus-visible {
+    color: var(--ink);
+    border-color: var(--ink);
+  }
 }
 
 /* --------------------------------------------------------------------------
