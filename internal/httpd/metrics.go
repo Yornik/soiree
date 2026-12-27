@@ -184,6 +184,8 @@ func routeClass(path string) string {
 		return "metrics"
 	case len(path) >= 8 && path[:8] == "/assets/":
 		return "asset"
+	case strings.HasPrefix(path, "/internal/v1/"):
+		return "internal-api"
 	case strings.HasPrefix(path, apiPrefix):
 		return apiRouteClass(path)
 	default:
@@ -210,6 +212,8 @@ var apiRoutes = map[string]string{
 	"attachments":       "api-attachments",
 	"push":              "api-push",
 	"activity":          "api-activity",
+	"invite":            "api-invite",
+	"households":        "api-households",
 }
 
 // authRoutes splits one second segment out of api-auth, by the same fixed-map

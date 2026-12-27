@@ -110,12 +110,13 @@
    * over where the event is.
    */
   function eventDay(text) {
-    var m = /^(\d{4})-(\d{2})-(\d{2})T\d{2}:\d{2}:\d{2}(?:\.\d+)?(Z|[+-]\d{2}:\d{2})$/.exec(String(text || ''));
+    var raw = String(text || '').trim();
+    var m = /^(\d{4})-(\d{2})-(\d{2})(?:T\d{2}:\d{2}:\d{2}(?:\.\d+)?(Z|[+-]\d{2}:\d{2}))?$/.exec(raw);
     if (!m) return null;
     var day = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
     if (isNaN(day)) return null;
     var offset = 0;
-    if (m[4] !== 'Z') {
+    if (m[4] && m[4] !== 'Z') {
       offset = (Number(m[4].slice(1, 3)) * 60 + Number(m[4].slice(4, 6))) * (m[4].charAt(0) === '-' ? -1 : 1);
     }
     return { day: day, offsetMinutes: offset };
@@ -237,6 +238,7 @@
       'tab.overview': 'Overview',
       'tab.budget': 'Budget',
       'tab.tasks': 'Tasks',
+      'tab.guests': 'Guests',
       'cd.togo': 'days to go',
       'cd.togo1': 'day to go',
       'cd.none': 'no date set',
@@ -448,6 +450,7 @@
       'tab.overview': 'Overzicht',
       'tab.budget': 'Budget',
       'tab.tasks': 'Taken',
+      'tab.guests': 'Gasten',
       'cd.togo': 'dagen te gaan',
       'cd.togo1': 'dag te gaan',
       'cd.none': 'geen datum ingesteld',
@@ -659,6 +662,7 @@
       'tab.overview': 'Ringkasan',
       'tab.budget': 'Anggaran',
       'tab.tasks': 'Tugas',
+      'tab.guests': 'Tamu',
       'cd.togo': 'hari lagi',
       'cd.togo1': 'hari lagi',
       'cd.none': 'tanggal belum diatur',
@@ -3555,16 +3559,19 @@
     document.dispatchEvent(new CustomEvent('soiree:tab', { detail: { tab: btn.dataset.tab } }));
   }
 
-  Array.prototype.forEach.call(tabBtns, function (btn, i) {
+  Array.prototype.forEach.call(tabBtns, function (btn) {
     btn.addEventListener('click', function () { selectTab(btn, false); });
     btn.addEventListener('keydown', function (e) {
+      var visible = Array.prototype.filter.call(tabBtns, function (b) { return !b.hidden; });
+      var idx = visible.indexOf(btn);
+      if (idx < 0 || !visible.length) return;
       var step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
       if (step) {
         e.preventDefault();
-        selectTab(tabBtns[(i + step + tabBtns.length) % tabBtns.length], true);
+        selectTab(visible[(idx + step + visible.length) % visible.length], true);
       } else if (e.key === 'Home' || e.key === 'End') {
         e.preventDefault();
-        selectTab(tabBtns[e.key === 'Home' ? 0 : tabBtns.length - 1], true);
+        selectTab(visible[e.key === 'Home' ? 0 : visible.length - 1], true);
       }
     });
   });
@@ -3619,6 +3626,7 @@
       setText('daysNum', '–');
       setText('daysLabel', t('cd.none'));
       setText('statDaysLabel', '');
+      renderRunUp(null);
       return;
     }
     setText('daysNum', diffDays >= 0 ? diffDays : 0);
@@ -7060,6 +7068,38 @@
         }
       }
       return false;
+    },
+    setTaskStatus: function (taskId, status) {
+      if (editingLocked) return false;
+      if (status !== 'not-started' && status !== 'in-progress' && status !== 'done') return false;
+      for (var i = 0; i < state.tasks.length; i++) {
+        if (state.tasks[i].id === taskId) {
+          if (state.tasks[i].status === status) return true;
+          state.tasks[i].status = status;
+          save();
+          renderTasksTable();
+          renderOverview();
+          return true;
+        }
+      }
+      return false;
+    },
+    addTaskWithStatus: function (status, name) {
+      if (editingLocked) return null;
+      var st = (status === 'in-progress' || status === 'done') ? status : 'not-started';
+      var task = { id: uid('t'), name: String(name || '').trim(), owner: '', due: '', status: st };
+      state.tasks.push(task);
+      save();
+      setFilter('all');
+      renderOverview();
+      return task;
+    },
+    setEventDate: function (isoDate) {
+      CONFIG.eventDate = String(isoDate || '').trim();
+      EVENT = eventDay(CONFIG.eventDate);
+      EVENT_DATE = EVENT ? new Date(EVENT.day) : null;
+      renderCountdown();
+      renderOverview();
     },
     setBudgetSearch: function (q) {
       var el = document.getElementById('budgetSearch');

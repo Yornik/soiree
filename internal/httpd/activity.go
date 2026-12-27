@@ -40,9 +40,10 @@ const maxActivityLabel = 120
 // with a typo in it would answer with a feed that has nothing in it, and an
 // empty feed reads as "nothing happened to that line" rather than as a typo.
 var activityEntities = []string{
-	store.EntityAttachments, store.EntityBudgetItems, store.EntityNotes,
-	store.EntityPhases, store.EntityProgrammeEntries, store.EntitySettings,
-	store.EntitySponsors, store.EntityTasks, store.EntityUsers,
+	store.EntityAttachments, store.EntityBudgetItems, store.EntityInviteFAQ,
+	store.EntityInviteHouseholds, store.EntityInviteSchedule, store.EntityInviteSettings,
+	store.EntityNotes, store.EntityPhases, store.EntityProgrammeEntries,
+	store.EntitySettings, store.EntitySponsors, store.EntityTasks, store.EntityUsers,
 }
 
 // moneyFields are stored as minor units and spoken as major-unit strings.

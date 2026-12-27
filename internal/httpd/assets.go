@@ -182,6 +182,7 @@ func BuildAssets(srcFS fs.FS) (*Assets, error) {
 		"design-v2-overview.css",
 		"design-v2-budget.css",
 		"design-v2-tasks.css",
+		"guests.css",
 	}
 	fontName := []byte(path.Base(a.URL("bricolage-display.woff2")))
 	for _, name := range stylesheets {
@@ -202,6 +203,7 @@ func BuildAssets(srcFS fs.FS) (*Assets, error) {
 		"ui-v2-overview.js",
 		"ui-v2-budget.js",
 		"ui-v2-tasks.js",
+		"ui-guests.js",
 	}
 	for _, name := range scripts {
 		js, err := fs.ReadFile(srcFS, name)

@@ -869,3 +869,85 @@ func TestAttachmentLimitsAreValidated(t *testing.T) {
 		})
 	}
 }
+
+func TestInternalAPIConfig(t *testing.T) {
+	t.Run("valid configuration", func(t *testing.T) {
+		t.Setenv("DATABASE_URL", "postgres://soiree@db.example.test/soiree")
+		t.Setenv("SOIREE_INTERNAL_LISTEN_ADDR", ":8081")
+		t.Setenv("SOIREE_INTERNAL_TOKEN", "0123456789abcdef0123456789abcdef")
+
+		c, err := Load()
+		if err != nil {
+			t.Fatalf("Load(): %v", err)
+		}
+		if c.InternalListenAddr != ":8081" {
+			t.Errorf("InternalListenAddr = %q, want :8081", c.InternalListenAddr)
+		}
+		if c.InternalToken != "0123456789abcdef0123456789abcdef" {
+			t.Errorf("InternalToken mismatch")
+		}
+		// Ensure the internal token never leaks into client JSON.
+		js, err := c.ClientJSON()
+		if err != nil {
+			t.Fatalf("ClientJSON(): %v", err)
+		}
+		if strings.Contains(js, "0123456789abcdef") {
+			t.Errorf("internal token leaked into client config: %s", js)
+		}
+	})
+
+	cases := []struct {
+		name string
+		env  map[string]string
+	}{
+		{
+			name: "token without listen addr",
+			env: map[string]string{
+				"DATABASE_URL":          "postgres://soiree@db.example.test/soiree",
+				"SOIREE_INTERNAL_TOKEN": "0123456789abcdef0123456789abcdef",
+			},
+		},
+		{
+			name: "short token",
+			env: map[string]string{
+				"DATABASE_URL":                "postgres://soiree@db.example.test/soiree",
+				"SOIREE_INTERNAL_LISTEN_ADDR": ":8081",
+				"SOIREE_INTERNAL_TOKEN":       "too-short",
+			},
+		},
+		{
+			name: "missing database",
+			env: map[string]string{
+				"SOIREE_INTERNAL_LISTEN_ADDR": ":8081",
+				"SOIREE_INTERNAL_TOKEN":       "0123456789abcdef0123456789abcdef",
+			},
+		},
+		{
+			name: "collides with listen addr",
+			env: map[string]string{
+				"DATABASE_URL":                "postgres://soiree@db.example.test/soiree",
+				"SOIREE_INTERNAL_LISTEN_ADDR": ":8080",
+				"SOIREE_INTERNAL_TOKEN":       "0123456789abcdef0123456789abcdef",
+			},
+		},
+		{
+			name: "collides with metrics addr",
+			env: map[string]string{
+				"DATABASE_URL":                "postgres://soiree@db.example.test/soiree",
+				"SOIREE_INTERNAL_LISTEN_ADDR": ":9090",
+				"SOIREE_INTERNAL_TOKEN":       "0123456789abcdef0123456789abcdef",
+			},
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			for k, v := range tc.env {
+				t.Setenv(k, v)
+			}
+			if _, err := Load(); err == nil {
+				t.Fatalf("Load() accepted invalid internal API config %q", tc.name)
+			}
+		})
+	}
+}

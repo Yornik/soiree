@@ -274,9 +274,67 @@
   filterMeta.appendChild(filterSummary);
   filterMeta.appendChild(clearBtn);
 
+  var VENDOR_STRINGS = {
+    en: { show: 'Vendors', title: 'Toggle inline vendor badges on budget rows' },
+    nl: { show: 'Leveranciers', title: 'Toon of verberg leveranciers op budgetregels' },
+    id: { show: 'Vendor', title: 'Tampilkan atau sembunyikan label vendor pada baris anggaran' }
+  };
+
+  function trVendor(key) {
+    var lang = v2.getLang ? v2.getLang() : 'en';
+    var dict = VENDOR_STRINGS[lang] || VENDOR_STRINGS.en;
+    return dict[key] || VENDOR_STRINGS.en[key] || key;
+  }
+
+  var showVendors = false;
+
+  var vendorBtn = document.createElement('button');
+  vendorBtn.type = 'button';
+  vendorBtn.className = 'v2-chip v2-chip-vendor';
+  vendorBtn.setAttribute('aria-pressed', 'false');
+  vendorBtn.addEventListener('click', function () {
+    showVendors = !showVendors;
+    vendorBtn.classList.toggle('active', showVendors);
+    vendorBtn.setAttribute('aria-pressed', String(showVendors));
+    refreshVendorBadges();
+  });
+
+  function refreshVendorBadges() {
+    vendorBtn.textContent = trVendor('show');
+    vendorBtn.title = trVendor('title');
+    var entries = renderedRowsAndItems();
+    var anyVendors = false;
+    entries.forEach(function (entry) {
+      var vendorName = String((entry.item && entry.item.vendor) || '').trim();
+      if (vendorName) anyVendors = true;
+      var td = entry.tr.children[0];
+      if (!td) return;
+      var badge = td.querySelector('.v2-vendor-badge');
+      if (!showVendors || !vendorName || !isModern()) {
+        if (badge) badge.remove();
+        return;
+      }
+      if (!badge) {
+        badge = document.createElement('button');
+        badge.type = 'button';
+        badge.className = 'v2-only v2-vendor-badge';
+        badge.addEventListener('click', function () {
+          if (v2.setBudgetSearch) {
+            v2.setBudgetSearch(badge.dataset.vendor || '');
+          }
+        });
+        td.appendChild(badge);
+      }
+      badge.dataset.vendor = vendorName;
+      badge.textContent = vendorName;
+    });
+    vendorBtn.hidden = !anyVendors;
+  }
+
   filterBar.appendChild(statusGroup);
   filterBar.appendChild(filterSep);
   filterBar.appendChild(sponsorGroup);
+  filterBar.appendChild(vendorBtn);
   filterBar.appendChild(filterMeta);
 
   // Empty-filter notice sits outside <table> so #budgetBody tr locators stay untouched.
@@ -506,6 +564,7 @@
       filterMeta.hidden = true;
       filterEmpty.hidden = true;
     }
+    refreshVendorBadges();
   }
 
   /* ----------------------------------------------------------------------

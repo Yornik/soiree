@@ -199,6 +199,13 @@ tags:
       stores a subscription whether or not the deployment holds VAPID keys.
       The keys decide whether the digest goes out, and not whether you may
       subscribe.
+  - name: invitations
+    description: |
+      Manage the public invitation copy, schedule, FAQ, and guest households.
+
+      An editor or an admin updates the public invitation and the guest list.
+      A viewer reads them. A separate internal listener serves the public
+      invitation frontend over the cluster network.
 
 # Most operations need a session. The operations that do not carry their own
 # `security: []`, which overrides this.
@@ -1749,7 +1756,7 @@ paths:
             and a name the log never records has no answer to give.
           schema:
             type: string
-            enum: [attachments, budget_items, notes, phases, programme_entries, settings, sponsors, tasks, users]
+            enum: [attachments, budget_items, invite_households, notes, phases, programme_entries, public_faq_items, public_invite_settings, public_schedule_items, settings, sponsors, tasks, users]
         - name: entityId
           in: query
           required: false
@@ -2016,6 +2023,274 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+
+  ############################################################################
+  # Public invitations and guest households
+  ############################################################################
+
+  /invite/event:
+    get:
+      operationId: getInviteEvent
+      tags: [invitations]
+      summary: Read the public invitation document.
+      description: |
+        Return the public invitation settings, the ordered schedule, and the
+        ordered FAQ list.
+      responses:
+        '200':
+          description: The public invitation document.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InviteEventDocument'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /invite/settings:
+    patch:
+      operationId: updateInviteSettings
+      tags: [invitations]
+      summary: Update the public invitation settings.
+      description: |
+        Update one or more fields of the public invitation settings. Send the
+        current `revision`. The server returns 409 when the revision does not
+        match.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InviteSettingsPatch'
+      responses:
+        '200':
+          description: The updated public invitation settings.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InviteSettings'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/StaleRevision'
+
+  /invite/schedule:
+    put:
+      operationId: replaceInviteSchedule
+      tags: [invitations]
+      summary: Replace the public invitation schedule.
+      description: |
+        Replace all public schedule entries in one transaction. The server
+        stores entries in the array order.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [items]
+              properties:
+                items:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/InviteScheduleItemInput'
+      responses:
+        '200':
+          description: The saved schedule entries.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [schedule]
+                properties:
+                  schedule:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/InviteScheduleItem'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /invite/faq:
+    put:
+      operationId: replaceInviteFaq
+      tags: [invitations]
+      summary: Replace the public invitation FAQ list.
+      description: |
+        Replace all public FAQ entries in one transaction. The server stores
+        entries in the array order.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [items]
+              properties:
+                items:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/InviteFAQItemInput'
+      responses:
+        '200':
+          description: The saved FAQ entries.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [faq]
+                properties:
+                  faq:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/InviteFAQItem'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /households:
+    get:
+      operationId: listHouseholds
+      tags: [invitations]
+      summary: List all guest households and RSVP counts.
+      description: |
+        Return all guest households with their guests and aggregate attendance
+        counts.
+      responses:
+        '200':
+          description: The households and summary counts.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [households, summary]
+                properties:
+                  households:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/InviteHousehold'
+                  summary:
+                    $ref: '#/components/schemas/InviteSummary'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      operationId: createHousehold
+      tags: [invitations]
+      summary: Create a guest household.
+      description: |
+        Create a guest household with optional pre-populated guests. Leave
+        `inviteCode` empty to generate a code automatically.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HouseholdCreate'
+      responses:
+        '201':
+          description: The created household.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InviteHousehold'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: The invite code or email address already exists.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
+  /households/{id}:
+    get:
+      operationId: getHousehold
+      tags: [invitations]
+      summary: Read one guest household.
+      description: Return one guest household and its guests by identifier.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: The guest household.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InviteHousehold'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      operationId: updateHousehold
+      tags: [invitations]
+      summary: Update one guest household.
+      description: |
+        Update household fields and optionally replace the guest list. Send the
+        current `revision`.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HouseholdPatch'
+      responses:
+        '200':
+          description: The updated guest household.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InviteHousehold'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/StaleRevision'
+    delete:
+      operationId: deleteHousehold
+      tags: [invitations]
+      summary: Delete one guest household.
+      description: |
+        Delete a guest household, its guests, its OTP records, and its guest
+        sessions. Send the current `revision` as a query parameter.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/RevisionQuery'
+      responses:
+        '204':
+          description: The household is deleted.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/StaleRevision'
 
 components:
 
@@ -2433,7 +2708,7 @@ components:
         at: { type: string, format: date-time }
         entity:
           type: string
-          enum: [attachments, budget_items, notes, phases, programme_entries, settings, sponsors, tasks, users]
+          enum: [attachments, budget_items, invite_households, notes, phases, programme_entries, public_faq_items, public_invite_settings, public_schedule_items, settings, sponsors, tasks, users]
           description: |
             The table that changed. `users` is here and is not on
             `GET /events`: an account is not part of the plan.
@@ -3371,3 +3646,240 @@ components:
             auth:
               type: string
               description: The authentication secret, in base64url.
+
+    ########################################################################
+    # Public invitations and guest households
+    ########################################################################
+
+    InviteSettings:
+      type: object
+      description: Public copy and metadata for the invitation page.
+      required:
+        - title
+        - editionLabel
+        - subtitle
+        - story
+        - eventDate
+        - eventEndDate
+        - dateDisplay
+        - rsvpDeadline
+        - venueName
+        - venueAddress
+        - venueCity
+        - venueNotes
+        - dressCode
+        - giftNote
+        - contactEmail
+        - defaultLanguage
+        - revision
+        - updatedAt
+      properties:
+        title: { type: string }
+        editionLabel: { type: string }
+        subtitle: { type: string }
+        story: { type: string }
+        eventDate: { type: string, description: ISO date (`YYYY-MM-DD`) or empty string. }
+        eventEndDate: { type: string, description: Optional end date (`YYYY-MM-DD`) or empty string. }
+        dateDisplay: { type: string }
+        rsvpDeadline: { type: string }
+        venueName: { type: string }
+        venueAddress: { type: string }
+        venueCity: { type: string }
+        venueNotes: { type: string }
+        dressCode: { type: string }
+        giftNote: { type: string }
+        contactEmail: { type: string }
+        defaultLanguage: { type: string, enum: [en, nl, id] }
+        revision: { type: integer, minimum: 1 }
+        updatedAt: { type: string, format: date-time }
+
+    InviteSettingsPatch:
+      type: object
+      description: Partial update for public invitation settings.
+      required: [revision]
+      properties:
+        revision: { type: integer, minimum: 1 }
+        title: { type: string }
+        editionLabel: { type: string }
+        subtitle: { type: string }
+        story: { type: string }
+        eventDate: { type: string }
+        eventEndDate: { type: string }
+        dateDisplay: { type: string }
+        rsvpDeadline: { type: string }
+        venueName: { type: string }
+        venueAddress: { type: string }
+        venueCity: { type: string }
+        venueNotes: { type: string }
+        dressCode: { type: string }
+        giftNote: { type: string }
+        contactEmail: { type: string }
+        defaultLanguage: { type: string, enum: [en, nl, id] }
+
+    InviteScheduleItem:
+      type: object
+      required: [id, position, timeLabel, title, description, location]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        position: { type: integer, minimum: 0 }
+        timeLabel: { type: string }
+        title: { type: string }
+        description: { type: string }
+        location: { type: string }
+
+    InviteScheduleItemInput:
+      type: object
+      required: [title]
+      properties:
+        id: { type: string }
+        timeLabel: { type: string }
+        title: { type: string }
+        description: { type: string }
+        location: { type: string }
+
+    InviteFAQItem:
+      type: object
+      required: [id, position, question, answer]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        position: { type: integer, minimum: 0 }
+        question: { type: string }
+        answer: { type: string }
+
+    InviteFAQItemInput:
+      type: object
+      required: [question, answer]
+      properties:
+        id: { type: string }
+        question: { type: string }
+        answer: { type: string }
+
+    InviteEventDocument:
+      type: object
+      required: [settings, schedule, faq]
+      properties:
+        settings: { $ref: '#/components/schemas/InviteSettings' }
+        schedule:
+          type: array
+          items: { $ref: '#/components/schemas/InviteScheduleItem' }
+        faq:
+          type: array
+          items: { $ref: '#/components/schemas/InviteFAQItem' }
+
+    InviteGuest:
+      type: object
+      required: [id, position, name, status, dietaryTags, dietaryNotes]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        position: { type: integer, minimum: 0 }
+        name: { type: string }
+        status: { type: string, enum: [pending, attending, declined] }
+        dietaryTags:
+          type: array
+          items: { type: string }
+        dietaryNotes: { type: string }
+
+    InviteGuestInput:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string }
+        status: { type: string, enum: [pending, attending, declined] }
+        dietaryTags:
+          type: array
+          items: { type: string }
+        dietaryNotes: { type: string }
+
+    InviteHousehold:
+      type: object
+      required:
+        - id
+        - label
+        - inviteCode
+        - inviteToken
+        - greeting
+        - email
+        - language
+        - maxGuests
+        - invitedSegments
+        - songRequest
+        - message
+        - respondedAt
+        - revision
+        - createdAt
+        - updatedAt
+        - guests
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        label: { type: string }
+        inviteCode: { type: string }
+        inviteToken: { type: string }
+        greeting: { type: string }
+        email: { type: string }
+        language: { type: string, enum: [en, nl, id] }
+        maxGuests: { type: integer, minimum: 1, maximum: 12 }
+        invitedSegments:
+          type: array
+          items: { type: string }
+        songRequest: { type: string }
+        message: { type: string }
+        respondedAt: { type: [string, 'null'], format: date-time }
+        revision: { type: integer, minimum: 1 }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        guests:
+          type: array
+          items: { $ref: '#/components/schemas/InviteGuest' }
+
+    HouseholdCreate:
+      type: object
+      required: [label]
+      properties:
+        label: { type: string }
+        inviteCode: { type: string }
+        greeting: { type: string }
+        email: { type: string }
+        language: { type: string, enum: [en, nl, id] }
+        maxGuests: { type: integer, minimum: 1, maximum: 12 }
+        invitedSegments:
+          type: array
+          items: { type: string }
+        songRequest: { type: string }
+        message: { type: string }
+        guests:
+          type: array
+          items: { $ref: '#/components/schemas/InviteGuestInput' }
+
+    HouseholdPatch:
+      type: object
+      required: [revision]
+      properties:
+        revision: { type: integer, minimum: 1 }
+        label: { type: string }
+        greeting: { type: string }
+        email: { type: string }
+        language: { type: string, enum: [en, nl, id] }
+        maxGuests: { type: integer, minimum: 1, maximum: 12 }
+        invitedSegments:
+          type: array
+          items: { type: string }
+        songRequest: { type: string }
+        message: { type: string }
+        guests:
+          type: array
+          items: { $ref: '#/components/schemas/InviteGuestInput' }
+
+    InviteSummary:
+      type: object
+      required:
+        - householdsTotal
+        - householdsResponded
+        - guestsAttending
+        - guestsDeclined
+        - guestsPending
+      properties:
+        householdsTotal: { type: integer, minimum: 0 }
+        householdsResponded: { type: integer, minimum: 0 }
+        guestsAttending: { type: integer, minimum: 0 }
+        guestsDeclined: { type: integer, minimum: 0 }
+        guestsPending: { type: integer, minimum: 0 }

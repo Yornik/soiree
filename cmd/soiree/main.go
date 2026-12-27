@@ -235,6 +235,32 @@ func main() {
 		os.Exit(1)
 	}
 
+	// Optional private listener for the stateless public invitation frontend.
+	// Kept on a separate port (ClusterIP-only, bearer-token authenticated) so
+	// guest invite operations never share a listener with the organiser UI.
+	var (
+		is  *http.Server
+		iln net.Listener
+	)
+	if cfg.InternalListenAddr != "" {
+		is = &http.Server{
+			Addr:              cfg.InternalListenAddr,
+			Handler:           srv.InternalHandler(),
+			ErrorLog:          serverErrors,
+			ReadHeaderTimeout: httpd.ReadHeaderTimeout,
+			ReadTimeout:       httpd.ReadTimeout,
+			WriteTimeout:      httpd.WriteTimeout,
+			IdleTimeout:       httpd.IdleTimeout,
+		}
+		iln, err = net.Listen("tcp", is.Addr)
+		if err != nil {
+			_ = mln.Close()
+			_ = ln.Close()
+			log.Error("cannot bind the internal listener", "addr", is.Addr, "err", err)
+			os.Exit(1)
+		}
+	}
+
 	// Housekeeping: expired sessions and spent links. Tied to the signal
 	// context, so it stops when the process is asked to.
 	if accounts != nil {
@@ -269,9 +295,14 @@ func main() {
 	// The addresses the listeners actually got, not the ones that were asked
 	// for: with a port of 0 the two differ, and the one worth printing is the
 	// one something can connect to.
+	internalAddr := ""
+	if iln != nil {
+		internalAddr = iln.Addr().String()
+	}
 	log.Info("soiree listening",
 		"addr", ln.Addr().String(),
 		"metricsAddr", mln.Addr().String(),
+		"internalAddr", internalAddr,
 		"version", version,
 		"commit", commit,
 		"event", cfg.EventName,
@@ -302,6 +333,16 @@ func main() {
 		}
 	}()
 
+	if is != nil {
+		go func() {
+			if err := is.Serve(iln); err != nil && !errors.Is(err, http.ErrServerClosed) {
+				log.Error("internal server stopped", "err", err)
+				serveFailed.Store(true)
+				stop()
+			}
+		}()
+	}
+
 	<-ctx.Done()
 	// The signals go back to their default disposition here, so a second
 	// SIGTERM or Ctrl-C from here on kills the process. Held any longer they
@@ -316,10 +357,13 @@ func main() {
 
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	// Both, then decide. Letting the first failure skip the second would leave
-	// the metrics listener holding its connections open for the whole of the
-	// termination grace period.
-	if err := errors.Join(hs.Shutdown(shutdownCtx), ms.Shutdown(shutdownCtx)); err != nil {
+	// Shut down every active listener before checking errors so one stalled
+	// listener never leaves another holding sockets open.
+	var internalShutdownErr error
+	if is != nil {
+		internalShutdownErr = is.Shutdown(shutdownCtx)
+	}
+	if err := errors.Join(hs.Shutdown(shutdownCtx), ms.Shutdown(shutdownCtx), internalShutdownErr); err != nil {
 		log.Error("graceful shutdown failed", "err", err)
 		os.Exit(1)
 	}

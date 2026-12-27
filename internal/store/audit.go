@@ -64,6 +64,10 @@ import (
 // literals scattered through nine files.
 const (
 	EntityBudgetItems      = "budget_items"
+	EntityInviteFAQ        = "public_faq_items"
+	EntityInviteHouseholds = "invite_households"
+	EntityInviteSchedule   = "public_schedule_items"
+	EntityInviteSettings   = "public_invite_settings"
 	EntityNotes            = "notes"
 	EntityPhases           = "phases"
 	EntityProgrammeEntries = "programme_entries"
