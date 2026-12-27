@@ -232,6 +232,7 @@ func TestTheRoutesWorthWatchingHaveALabelOfTheirOwn(t *testing.T) {
 		"/api/v1/auth/passkeys/login/begin":          "api-auth",
 		"/api/v1/users":                              "api-users",
 		"/api/v1/users/" + uuid.New().String():       "api-users",
+		"/api/v1/people":                             "api-people",
 		"/api/v1/attachments/" + uuid.New().String(): "api-attachments",
 		"/api/v1/push/subscriptions":                 "api-push",
 		"/api/v1/activity":                           "api-activity",

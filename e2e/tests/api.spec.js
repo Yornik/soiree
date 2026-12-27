@@ -1301,7 +1301,7 @@ test('an import says what it takes from everybody, and saves a copy first', asyn
   await gotoTab(page, 'budget');
   await addBudgetLine(page, { item: 'Venue deposit', unit: 2000, qty: 1, paid: 0 });
   await gotoTab(page, 'tasks');
-  await addTask(page, { name: 'Confirm the guest count', owner: 'Ada', due: '', status: 'not-started' });
+  await addTask(page, { name: 'Confirm the guest count', owner: ADMIN_EMAIL, due: '', status: 'not-started' });
   await expect
     .poll(async () => {
       const plan = await apiPlan(request);
@@ -1362,11 +1362,11 @@ test('a task with no due date is written without one', async ({ page, request })
   await gotoTab(page, 'tasks');
   // The field is empty until somebody fills it, and "" is not a date: sent as
   // one it is a 400 and the task never leaves the browser.
-  await addTask(page, { name: 'Confirm final guest count', owner: 'Ada' });
+  await addTask(page, { name: 'Confirm final guest count', owner: ADMIN_EMAIL });
 
   await expect
     .poll(async () => (await apiPlan(request)).tasks.map((t) => [t.name, t.owner, t.due, t.status]))
-    .toEqual([['Confirm final guest count', 'Ada', null, 'not-started']]);
+    .toEqual([['Confirm final guest count', ADMIN_EMAIL, null, 'not-started']]);
 
   await page.locator('#tasksBody tr').first().locator('td').nth(2).locator('input').fill('2030-01-15');
   await expect.poll(async () => (await apiPlan(request)).tasks[0].due).toBe('2030-01-15');

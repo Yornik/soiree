@@ -250,6 +250,7 @@ func (s *Store) ExportSubject(ctx context.Context, ref SubjectRef) (SubjectExpor
 	}
 	for i := range rows.tasks {
 		rows.tasks[i].Row.UpdatedBy = sub.ownActor(rows.tasks[i].Row.UpdatedBy)
+		rows.tasks[i].Row.OwnerUserID = sub.ownActor(rows.tasks[i].Row.OwnerUserID)
 	}
 	out.BudgetItems = rows.budgetItems
 	out.Tasks = rows.tasks
@@ -498,6 +499,18 @@ func (s *Store) EraseSubject(ctx context.Context, req ErasureRequest) (ErasureRe
 			// rest of /api/v1 while the accounts API is admin-only.
 		}
 
+		if sub.ref.UserID != nil {
+			tag, err := tx.Exec(ctx,
+				`UPDATE tasks
+				    SET owner = '', owner_user_id = NULL,
+				        revision = revision + 1, updated_at = now(), updated_by = NULL
+				  WHERE owner_user_id = $1`, *sub.ref.UserID)
+			if err != nil {
+				return ErasureResult{}, fmt.Errorf("redact tasks.owner_user_id: %w", err)
+			}
+			res.TaskOwnersRedacted += int(tag.RowsAffected())
+		}
+
 		if len(sub.folded) > 0 {
 			// Owner and vendor are whole-field names, so they are matched
 			// exactly after trimming and case-folding rather than by
@@ -508,7 +521,7 @@ func (s *Store) EraseSubject(ctx context.Context, req ErasureRequest) (ErasureRe
 			if err != nil {
 				return ErasureResult{}, err
 			}
-			res.TaskOwnersRedacted = n
+			res.TaskOwnersRedacted += n
 
 			// Note what this statement does not set: unit, qty, paid. The
 			// vendor's name is personal data when the vendor is somebody's
@@ -678,7 +691,7 @@ func (s *Store) PurgeEvent(ctx context.Context, opts PurgeOptions) (PurgeResult,
 		tag, err := tx.Exec(ctx,
 			`UPDATE settings
 			    SET ceiling = 0, inflation_pct = 0, fx_rate = 0, split_evenly = false,
-			        revision = revision + 1, updated_at = now()
+			        sponsors_enabled = true, revision = revision + 1, updated_at = now()
 			  WHERE id = true`)
 		if err != nil {
 			return PurgeResult{}, fmt.Errorf("settings: %w", err)
@@ -878,7 +891,7 @@ func collectSubject(ctx context.Context, q querier, sub subject) (subjectRows, e
 	}
 	for _, t := range tasks {
 		var on []string
-		owned := sub.matchesWholeField(t.Owner)
+		owned := sub.matchesWholeField(t.Owner) || sub.isActor(t.OwnerUserID)
 		if owned {
 			on = append(on, MatchOwner)
 		}

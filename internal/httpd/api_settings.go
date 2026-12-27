@@ -54,10 +54,11 @@ type settingsBody struct {
 	Revision  json.RawMessage `json:"revision"`
 	UpdatedAt json.RawMessage `json:"updatedAt"`
 
-	Ceiling      optional[moneyText] `json:"ceiling"`
-	InflationPct optional[float64]   `json:"inflationPct"`
-	FxRate       optional[float64]   `json:"fxRate"`
-	SplitEvenly  optional[bool]      `json:"splitEvenly"`
+	Ceiling         optional[moneyText] `json:"ceiling"`
+	InflationPct    optional[float64]   `json:"inflationPct"`
+	FxRate          optional[float64]   `json:"fxRate"`
+	SplitEvenly     optional[bool]      `json:"splitEvenly"`
+	SponsorsEnabled optional[bool]      `json:"sponsorsEnabled"`
 }
 
 func (b settingsBody) apply(currency string, row store.Settings) (store.Settings, error) {
@@ -66,6 +67,7 @@ func (b settingsBody) apply(currency string, row store.Settings) (store.Settings
 	setRate(&f, "inflationPct", b.InflationPct, maxInflationPct, inflationPctDecimals, &row.InflationPct)
 	setRate(&f, "fxRate", b.FxRate, maxFxRate, fxRateDecimals, &row.FxRate)
 	setValue(&f, "splitEvenly", b.SplitEvenly, &row.SplitEvenly)
+	setValue(&f, "sponsorsEnabled", b.SponsorsEnabled, &row.SponsorsEnabled)
 	return row, f.err
 }
 

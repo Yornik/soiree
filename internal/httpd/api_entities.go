@@ -228,17 +228,29 @@ func sponsorEntity(s *store.Store, currency string) entity[store.Sponsor] {
 type taskBody struct {
 	echoed
 
-	Name     optional[string]    `json:"name"`
-	Owner    optional[string]    `json:"owner"`
-	Due      optional[civilDate] `json:"due"`
-	Status   optional[string]    `json:"status"`
-	Position optional[int32]     `json:"position"`
+	Name        optional[string]    `json:"name"`
+	Owner       optional[string]    `json:"owner"`
+	OwnerUserID optional[uuid.UUID] `json:"ownerUserId"`
+	Due         optional[civilDate] `json:"due"`
+	Status      optional[string]    `json:"status"`
+	Position    optional[int32]     `json:"position"`
 }
 
 func (b taskBody) apply(_ string, row store.Task) (store.Task, error) {
 	var f fieldErrs
 	setValue(&f, "name", b.Name, &row.Name)
 	setValue(&f, "owner", b.Owner, &row.Owner)
+	setPtr(b.OwnerUserID, &row.OwnerUserID)
+	// Clearing ownerUserId explicitly without setting a replacement free-text
+	// owner unassigns the task instead of leaving the previous person's address
+	// behind. Conversely, writing free-text owner without ownerUserId detaches
+	// an earlier account link so the stored text wins.
+	if b.OwnerUserID.set && b.OwnerUserID.value == nil && !b.Owner.set {
+		row.Owner = ""
+	}
+	if b.Owner.set && !b.OwnerUserID.set {
+		row.OwnerUserID = nil
+	}
 	setDate(b.Due, &row.Due)
 	setValue(&f, "position", b.Position, &row.Position)
 

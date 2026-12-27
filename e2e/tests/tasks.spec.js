@@ -195,3 +195,168 @@ test('with no event date, an overdue task is late in the overview as well as the
   await expect(due).toHaveClass(/late/);
   await expect(due.locator('.sr-only')).toHaveText('late');
 });
+
+test('kanban board is available on an empty plan, creates and edits inline, moves cards, and remembers view mode', async ({ page }) => {
+  await page.goto('/');
+  await gotoTab(page, 'tasks');
+
+  // Even with zero tasks, the List | Board switcher is visible.
+  const boardBtn = page.locator('#v2TaskBar button', { hasText: 'Board' });
+  await expect(boardBtn).toBeVisible();
+  await boardBtn.click();
+
+  // Three columns render immediately.
+  const cols = page.locator('#v2TaskKanban .v2-kanban-col');
+  await expect(cols).toHaveCount(3);
+
+  // Create a task inline inside "Not started" without leaving Board view.
+  await cols.nth(0).locator('.v2-kanban-add').click();
+  const form = cols.nth(0).locator('.v2-kanban-form');
+  await expect(form).toBeVisible();
+  await form.locator('input[type="text"]').first().fill('Book venue walkthrough');
+  await form.locator('input[type="date"]').fill('2026-10-15');
+  await form.locator('.v2-kanban-act-primary').click();
+
+  await expect(cols.nth(0).locator('.v2-kanban-card')).toHaveCount(1);
+  await expect(cols.nth(0).locator('.v2-kanban-card-title')).toHaveText('Book venue walkthrough');
+
+  // Edit inline without leaving Board view.
+  await cols.nth(0).locator('.v2-kanban-edit').click();
+  const editForm = cols.nth(0).locator('.v2-kanban-form');
+  await editForm.locator('input[type="text"]').first().fill('Confirm venue walkthrough');
+  await editForm.locator('.v2-kanban-act-primary').click();
+  await expect(cols.nth(0).locator('.v2-kanban-card-title')).toHaveText('Confirm venue walkthrough');
+
+  // Move card right into "In progress".
+  await cols.nth(0).locator('.v2-kanban-act[aria-label="Move forward"]').click();
+  await expect(cols.nth(0).locator('.v2-kanban-card')).toHaveCount(0);
+  await expect(cols.nth(1).locator('.v2-kanban-card')).toHaveCount(1);
+
+  // Board choice persists across reload.
+  await page.reload();
+  await gotoTab(page, 'tasks');
+  await expect(page.locator('#v2TaskKanban')).toBeVisible();
+  await expect(page.locator('#v2TaskKanban .v2-kanban-col').nth(1).locator('.v2-kanban-card-title')).toHaveText('Confirm venue walkthrough');
+});
+
+test('signed-in planner accounts populate the task owner picker in list and kanban board', async ({ page }) => {
+  const userA = { id: '11111111-1111-4111-8111-111111111111', email: 'alex@example.test', role: 'admin', status: 'active' };
+  const userB = { id: '22222222-2222-4222-8222-222222222222', email: 'sam@example.test', role: 'editor', status: 'active' };
+  const createdPayloads = [];
+  const patchedPayloads = [];
+  const planTasks = [
+    { id: '33333333-3333-4333-8333-333333333333', name: 'Order flowers', owner: userA.email, ownerUserId: userA.id, due: '', status: 'not-started', position: 0, revision: 1 },
+  ];
+
+  await page.route('**/config.json', (route) => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({
+      eventName: 'Planner Test',
+      currency: 'EUR',
+      locale: 'en-GB',
+      api: true,
+      auth: true,
+    }),
+  }));
+  await page.route('**/api/v1/auth/session', (route) => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({
+      id: userA.id,
+      email: userA.email,
+      role: 'admin',
+      status: 'active',
+      revision: 1,
+      hasPassword: true,
+      passkeyCount: 0,
+    }),
+  }));
+  await page.route('**/api/v1/people', (route) => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ people: [userA, userB] }),
+  }));
+  await page.route('**/api/v1/users', (route) => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ users: [] }),
+  }));
+  await page.route('**/api/v1/events', (route) => route.abort());
+  await page.route('**/api/v1/plan', (route) => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({
+      settings: { ceiling: '10000.00', inflationPct: 5, fxRate: 1, splitEvenly: false, sponsorsEnabled: false, revision: 1 },
+      sponsors: [],
+      budgetItems: [],
+      tasks: planTasks,
+      notes: [],
+      programmeEntries: [],
+    }),
+  }));
+  await page.route('**/api/v1/tasks/**', async (route) => {
+    const body = route.request().postDataJSON();
+    patchedPayloads.push(body);
+    const updated = {
+      id: '33333333-3333-4333-8333-333333333333',
+      name: body.name || planTasks[0].name,
+      owner: body.ownerUserId === userB.id ? userB.email : (body.ownerUserId === userA.id ? userA.email : (body.owner || '')),
+      ownerUserId: body.ownerUserId !== undefined ? body.ownerUserId : planTasks[0].ownerUserId,
+      due: body.due !== undefined ? body.due : planTasks[0].due,
+      status: body.status || planTasks[0].status,
+      position: 0,
+      revision: planTasks[0].revision + 1,
+    };
+    planTasks[0] = updated;
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(updated),
+    });
+  });
+  await page.route('**/api/v1/tasks', async (route) => {
+    if (route.request().method() !== 'POST') return route.fallback();
+    const body = route.request().postDataJSON();
+    createdPayloads.push(body);
+    const created = {
+      id: '44444444-4444-4444-8444-444444444444',
+      name: body.name || '',
+      owner: body.ownerUserId === userB.id ? userB.email : '',
+      ownerUserId: body.ownerUserId || null,
+      due: body.due || '',
+      status: body.status || 'not-started',
+      position: 1,
+      revision: 1,
+    };
+    planTasks.push(created);
+    await route.fulfill({
+      status: 201,
+      contentType: 'application/json',
+      body: JSON.stringify(created),
+    });
+  });
+
+  await page.goto('/');
+  await gotoTab(page, 'tasks');
+
+  // List view renders a real <select class="owner-select"> linked to planner accounts.
+  const ownerSelect = page.locator('#tasksBody select.owner-select').first();
+  await expect(ownerSelect).toBeVisible();
+  await expect(ownerSelect).toHaveValue(userA.id);
+  await ownerSelect.selectOption(userB.id);
+  await expect.poll(() => patchedPayloads.length).toBeGreaterThan(0);
+  expect(patchedPayloads[0].ownerUserId).toBe(userB.id);
+
+  // Switch to Kanban board and create a new card assigned to Sam.
+  await page.locator('#v2TaskBar button', { hasText: 'Board' }).click();
+  const col0 = page.locator('#v2TaskKanban .v2-kanban-col').nth(0);
+  await expect(col0.locator('.v2-kanban-pill-account')).toContainText(userB.email);
+  await col0.locator('.v2-kanban-add').click();
+  const form = col0.locator('.v2-kanban-form');
+  await form.locator('input[type="text"]').fill('Confirm DJ');
+  await form.locator('select').selectOption(userB.id);
+  await form.locator('.v2-kanban-act-primary').click();
+  await expect.poll(() => createdPayloads.length).toBeGreaterThan(0);
+  expect(createdPayloads[0].ownerUserId).toBe(userB.id);
+});

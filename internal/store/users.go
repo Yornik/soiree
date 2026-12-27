@@ -87,19 +87,39 @@ func (s *Store) Users(ctx context.Context) ([]User, error) {
 		`SELECT `+userColumns+` FROM users ORDER BY lower(email), id`)
 }
 
+// People lists accounts that can be assigned work (active and invited, never
+// disabled), ordered for display.
+func (s *Store) People(ctx context.Context) ([]User, error) {
+	return queryAll[User](ctx, s.pool, "users",
+		`SELECT `+userColumns+` FROM users
+		  WHERE status IN ('active', 'invited')
+		  ORDER BY lower(email), id`)
+}
+
 // UpdateUser writes every mutable field of an account, refusing the write if
 // in.Revision is no longer current.
 func (s *Store) UpdateUser(ctx context.Context, in User) (User, error) {
 	actor := resolveActor(ctx, nil)
 	out, err := updateAudited(ctx, s, EntityUsers, userColumns, in.ID, actor,
-		func(tx pgx.Tx, _ User) (User, error) {
-			return queryOne[User](ctx, tx, "users",
+		func(tx pgx.Tx, before User) (User, error) {
+			updated, err := queryOne[User](ctx, tx, "users",
 				`UPDATE users
 				    SET email = $1, role = $2, password_hash = $3, status = $4, language = $5,
 				        revision = revision + 1, updated_at = now()
 				  WHERE id = $6 AND revision = $7
 				RETURNING `+userColumns,
 				in.Email, in.Role, in.PasswordHash, in.Status, in.Language, in.ID, in.Revision)
+			if err != nil {
+				return User{}, err
+			}
+			if before.Email != updated.Email {
+				if _, err := tx.Exec(ctx,
+					`UPDATE tasks SET owner = $1 WHERE owner_user_id = $2`,
+					updated.Email, updated.ID); err != nil {
+					return User{}, err
+				}
+			}
+			return updated, nil
 		})
 	if err == nil {
 		return out, nil

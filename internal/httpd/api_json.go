@@ -237,21 +237,23 @@ type settingsJSON struct {
 	Ceiling string `json:"ceiling"`
 	// Not money: percentages and rates are never paid and never summed, and
 	// their column precisions stay well inside what a float64 holds exactly.
-	InflationPct float64   `json:"inflationPct"`
-	FxRate       float64   `json:"fxRate"`
-	SplitEvenly  bool      `json:"splitEvenly"`
-	Revision     int64     `json:"revision"`
-	UpdatedAt    time.Time `json:"updatedAt"`
+	InflationPct    float64   `json:"inflationPct"`
+	FxRate          float64   `json:"fxRate"`
+	SplitEvenly     bool      `json:"splitEvenly"`
+	SponsorsEnabled bool      `json:"sponsorsEnabled"`
+	Revision        int64     `json:"revision"`
+	UpdatedAt       time.Time `json:"updatedAt"`
 }
 
 func encodeSettings(currency string, s store.Settings) settingsJSON {
 	return settingsJSON{
-		Ceiling:      store.FormatMajor(currency, s.Ceiling),
-		InflationPct: s.InflationPct,
-		FxRate:       s.FxRate,
-		SplitEvenly:  s.SplitEvenly,
-		Revision:     s.Revision,
-		UpdatedAt:    s.UpdatedAt,
+		Ceiling:         store.FormatMajor(currency, s.Ceiling),
+		InflationPct:    s.InflationPct,
+		FxRate:          s.FxRate,
+		SplitEvenly:     s.SplitEvenly,
+		SponsorsEnabled: s.SponsorsEnabled,
+		Revision:        s.Revision,
+		UpdatedAt:       s.UpdatedAt,
 	}
 }
 
@@ -339,21 +341,22 @@ func encodeProgrammeEntry(p store.ProgrammeEntry) programmeJSON {
 }
 
 type taskJSON struct {
-	ID        uuid.UUID  `json:"id"`
-	Name      string     `json:"name"`
-	Owner     string     `json:"owner"`
-	Due       *civilDate `json:"due"`
-	Status    string     `json:"status"`
-	Position  int32      `json:"position"`
-	Revision  int64      `json:"revision"`
-	UpdatedAt time.Time  `json:"updatedAt"`
-	UpdatedBy *uuid.UUID `json:"updatedBy"`
+	ID          uuid.UUID  `json:"id"`
+	Name        string     `json:"name"`
+	Owner       string     `json:"owner"`
+	OwnerUserID *uuid.UUID `json:"ownerUserId"`
+	Due         *civilDate `json:"due"`
+	Status      string     `json:"status"`
+	Position    int32      `json:"position"`
+	Revision    int64      `json:"revision"`
+	UpdatedAt   time.Time  `json:"updatedAt"`
+	UpdatedBy   *uuid.UUID `json:"updatedBy"`
 }
 
 func encodeTask(t store.Task) taskJSON {
 	return taskJSON{
-		ID: t.ID, Name: t.Name, Owner: t.Owner, Due: dateOrNil(t.Due),
-		Status: string(t.Status), Position: t.Position,
+		ID: t.ID, Name: t.Name, Owner: t.Owner, OwnerUserID: t.OwnerUserID,
+		Due: dateOrNil(t.Due), Status: string(t.Status), Position: t.Position,
 		Revision: t.Revision, UpdatedAt: t.UpdatedAt, UpdatedBy: t.UpdatedBy,
 	}
 }

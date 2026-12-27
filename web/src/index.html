@@ -322,9 +322,17 @@
         <label for="rateInput" id="rateLabel">Exchange rate</label>
         <input type="text" inputmode="decimal" autocomplete="off" id="rateInput" class="narrow" placeholder="0">
       </div>
+      <div class="field field-toggle" id="sponsorsToggleField">
+        <span class="field-toggle-label" data-i18n="sp.title">Sponsors</span>
+        <label class="toggle-switch" for="sponsorsEnabled">
+          <input type="checkbox" id="sponsorsEnabled" checked>
+          <span class="toggle-track" aria-hidden="true"></span>
+          <span class="toggle-text" data-i18n="sp.toggle">Track who pays each line</span>
+        </label>
+      </div>
     </div>
 
-    <section class="block">
+    <section class="block" id="sponsorsBlock">
       <h2><span data-i18n="sp.title">Sponsors</span><span class="h2-note" data-i18n="sp.note">callsigns used in the “cost by” column</span></h2>
       <div class="sponsor-grid" id="sponsorGrid"></div>
       <button class="add-row-btn" type="button" id="addSponsor" data-i18n="sp.add">Add sponsor</button>
@@ -401,7 +409,8 @@
             <td class="calc strong" id="sumTotal" data-i18n-label="f.committed">–</td>
             <td class="calc paid" id="sumPaid" data-i18n-label="f.paid">–</td>
             <td class="calc" id="sumOwing" data-i18n-label="f.outstanding">–</td>
-            <td colspan="3"></td>
+            <td class="col-by"></td>
+            <td colspan="2"></td>
           </tr>
         </tfoot>
       </table>
@@ -435,7 +444,7 @@
       <button class="ghost-btn" type="button" id="resetSizes" data-i18n="b.reset">Reset column &amp; row sizes</button>
     </div>
 
-    <section class="block spaced">
+    <section class="block spaced" id="splitBlock">
       <h2 data-i18n="sl.title">Who's covering what</h2>
       <div class="toggle-line">
         <input type="checkbox" id="splitEvenly">

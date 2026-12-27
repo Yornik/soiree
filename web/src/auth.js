@@ -179,6 +179,8 @@
       'act.f.inflationPct': 'Inflation buffer',
       'act.f.fxRate': 'Exchange rate',
       'act.f.splitEvenly': 'Split evenly',
+      'act.f.sponsorsEnabled': 'Sponsors',
+      'act.f.ownerUserId': 'Assigned planner',
       'act.f.sponsorIds': 'Cost by',
       'act.f.position': 'Order',
       'act.f.email': 'Email',
@@ -400,6 +402,8 @@
       'act.f.inflationPct': 'Inflatiebuffer',
       'act.f.fxRate': 'Wisselkoers',
       'act.f.splitEvenly': 'Gelijk verdelen',
+      'act.f.sponsorsEnabled': 'Sponsors',
+      'act.f.ownerUserId': 'Toegewezen planner',
       'act.f.sponsorIds': 'Betaald door',
       'act.f.position': 'Volgorde',
       'act.f.email': 'E-mail',
@@ -621,6 +625,8 @@
       'act.f.inflationPct': 'Cadangan inflasi',
       'act.f.fxRate': 'Kurs',
       'act.f.splitEvenly': 'Bagi rata',
+      'act.f.sponsorsEnabled': 'Sponsor',
+      'act.f.ownerUserId': 'Perencana yang ditugaskan',
       'act.f.sponsorIds': 'Ditanggung oleh',
       'act.f.position': 'Urutan',
       'act.f.email': 'Email',
@@ -2083,21 +2089,27 @@
   // reported, and redraws. This is also the reconcile path for a 409: the
   // refusal carries the row as it now stands, so a concurrent edit costs a
   // redraw rather than a reload.
+  function notifyPeopleChanged() {
+    document.dispatchEvent(new CustomEvent('soiree:people-changed'));
+  }
+
   function adoptPerson(next) {
     if (user && user.id === next.id) {
       user.language = next.language || null;
       if (next.revision) user.revision = next.revision;
     }
     for (var i = 0; i < people.length; i += 1) {
-      if (people[i].id === next.id) { people[i] = next; drawPeople(); return; }
+      if (people[i].id === next.id) { people[i] = next; drawPeople(); notifyPeopleChanged(); return; }
     }
     people.push(next);
     drawPeople();
+    notifyPeopleChanged();
   }
 
   function dropPerson(id) {
     people = people.filter(function (p) { return p.id !== id; });
     drawPeople();
+    notifyPeopleChanged();
   }
 
   /* The languages account mail and reminders can be written in.

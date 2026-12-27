@@ -54,7 +54,9 @@
 
     var existing = document.getElementById('v2SponsorMini');
     var sponsors = v2.getSponsors() || [];
+    var sponsorsOn = !v2.isSponsorsEnabled || v2.isSponsorsEnabled();
     var shouldHide = !isModern(v2) ||
+      !sponsorsOn ||
       sponsors.length === 0 ||
       v2.isArchived() ||
       document.body.classList.contains('is-empty') ||
