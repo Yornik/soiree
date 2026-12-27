@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.9.0](https://github.com/Yornik/soiree/compare/v1.8.0...v1.9.0) (2026-12-27)
+
+
+### Features
+
+* **invites:** email households from the public invite domain ([#172](https://github.com/Yornik/soiree/issues/172)) ([6f40dc8](https://github.com/Yornik/soiree/commit/6f40dc83a2386b0b9fcd09a9c9dcb31c5ced4917))
+
 ## [1.8.0](https://github.com/Yornik/soiree/compare/v1.7.0...v1.8.0) (2026-12-27)
 
 
