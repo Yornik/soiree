@@ -475,6 +475,11 @@
     box-shadow: var(--shadow-card);
   }
 
+  :root[data-design="modern"] h1[tabindex="-1"]:focus,
+  :root[data-design="modern"] h1[tabindex="-1"]:focus-visible {
+    outline: none;
+  }
+
   /* ------------------------------------------------------------------------
      9. Mobile Breakpoint (Zero horizontal overflow at 390px)
      ------------------------------------------------------------------------ */

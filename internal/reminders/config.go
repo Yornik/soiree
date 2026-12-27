@@ -99,7 +99,11 @@ func LoadConfig() (Config, error) {
 		// SOIREE_LOCALE is a formatting locale first, it has a sensible answer
 		// for every one of them, and refusing to start over fr-FR would take
 		// the whole application down for a mail it can still write in English.
-		Language: languageOfLocale(os.Getenv("SOIREE_LOCALE")),
+		Language: resolveDeploymentLanguage(
+			os.Getenv("SOIREE_LANGUAGE"),
+			os.Getenv("SOIREE_LANGUAGES"),
+			os.Getenv("SOIREE_LOCALE"),
+		),
 		// Not validated here. internal/config has already refused to start on
 		// a SOIREE_BASE_URL that is not an absolute http(s) URL, so by the
 		// time this runs it is either empty or usable; the trailing slash is

@@ -191,3 +191,53 @@ test('the language is a view of the page, not a setting written into the planner
   expect(money(await page.locator('#sumTotal').textContent())).toBe(2500);
   await expect(page.locator('#addBudgetRow')).toHaveText('Add budget line');
 });
+
+async function patchConfig(page, overrides) {
+  await page.route((url) => url.pathname === '/', async (route) => {
+    const res = await route.fetch();
+    const html = await res.text();
+    const patched = html.replace(
+      /(<script type="application\/json" id="soiree-config">)([\s\S]*?)(<\/script>)/,
+      (_, openTag, jsonText, closeTag) => {
+        const cfg = { ...JSON.parse(jsonText), ...overrides };
+        return openTag + JSON.stringify(cfg) + closeTag;
+      },
+    );
+    await route.fulfill({ response: res, body: patched });
+  });
+}
+
+test('SOIREE_LANGUAGES hides disabled flags and ignores disabled URL or stored tags', async ({ page }) => {
+  await patchConfig(page, { locale: 'nl-NL', language: 'en', languages: ['en', 'nl'] });
+  await page.addInitScript(() => { localStorage.setItem('soiree.lang', 'id'); });
+  await openIn(page, '?lang=id');
+
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(page.locator('#langSwitch [data-lang="en"]')).toBeVisible();
+  await expect(page.locator('#langSwitch [data-lang="nl"]')).toBeVisible();
+  await expect(page.locator('#langSwitch [data-lang="id"]')).toBeHidden();
+});
+
+test('a single enabled language hides the flag switcher bar completely', async ({ page }) => {
+  await patchConfig(page, { locale: 'nl-NL', language: 'en', languages: ['en'] });
+  await openIn(page);
+
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(page.locator('#langSwitch')).toBeHidden();
+});
+
+test('deployment-level sponsorsDisabled hides sponsor controls while preserving budget', async ({ page }) => {
+  await patchConfig(page, { sponsorsDisabled: true });
+  await openIn(page);
+
+  await expect(page.locator('body')).toHaveClass(/sponsors-off/);
+  await expect(page.locator('body')).toHaveClass(/sponsors-locked-off/);
+  await expect(page.locator('#startStepSponsor')).toBeHidden();
+
+  await gotoTab(page, 'budget');
+  await expect(page.locator('#sponsorsToggleField')).toBeHidden();
+  await expect(page.locator('#sponsorsBlock')).toBeHidden();
+  await expect(page.locator('#splitBlock')).toBeHidden();
+  await expect(page.locator('#budgetTable')).toBeVisible();
+  await expect(page.locator('#addBudgetRow')).toBeVisible();
+});

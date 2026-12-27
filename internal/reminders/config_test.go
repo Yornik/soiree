@@ -15,7 +15,7 @@ func clearEnv(t *testing.T) {
 		// Both of these reach the rendered mail, so a machine that has them
 		// set would otherwise write its own language and its own origin into
 		// what these tests read.
-		"SOIREE_LOCALE", "SOIREE_BASE_URL",
+		"SOIREE_LOCALE", "SOIREE_LANGUAGE", "SOIREE_LANGUAGES", "SOIREE_BASE_URL",
 	} {
 		t.Setenv(k, "")
 	}
@@ -73,6 +73,33 @@ func TestTheLocaleChoosesTheDigestLanguage(t *testing.T) {
 		if cfg.Language != want {
 			t.Errorf("SOIREE_LOCALE=%q gives language %q, want %q", locale, cfg.Language, want)
 		}
+	}
+}
+
+func TestExplicitLanguageOverridesLocaleForDigest(t *testing.T) {
+	clearEnv(t)
+	t.Setenv("SOIREE_LOCALE", "nl-NL")
+	t.Setenv("SOIREE_LANGUAGE", "en")
+	t.Setenv("SOIREE_LANGUAGES", "en,nl")
+
+	cfg, err := LoadConfig()
+	if err != nil {
+		t.Fatalf("LoadConfig(): %v", err)
+	}
+	if cfg.Language != "en" {
+		t.Errorf("Language = %q, want %q", cfg.Language, "en")
+	}
+
+	clearEnv(t)
+	t.Setenv("SOIREE_LOCALE", "nl-NL")
+	t.Setenv("SOIREE_LANGUAGES", "en")
+
+	cfg, err = LoadConfig()
+	if err != nil {
+		t.Fatalf("LoadConfig(): %v", err)
+	}
+	if cfg.Language != "en" {
+		t.Errorf("Language = %q, want %q when locale language is excluded", cfg.Language, "en")
 	}
 }
 

@@ -763,15 +763,33 @@
     return Object.prototype.hasOwnProperty.call(STRINGS, tag) ? tag : '';
   }
 
-  var LANG = knownLanguage(document.documentElement.lang) || 'en';
-
-  // What the deployment speaks: what a mail is written in when nobody chose.
-  // The same rule the server applies to the same value.
-  var DEPLOYMENT_LANGUAGE = knownLanguage(CONFIG.language) || knownLanguage(CONFIG.locale) || 'en';
-
   // Each in its own language, and so not in the table: somebody looking for
   // theirs in a list is looking for the word they call it by.
   var LANGUAGE_NAMES = { en: 'English', nl: 'Nederlands', id: 'Bahasa Indonesia' };
+  var ENABLED_LANGUAGES = (function () {
+    var all = Object.keys(LANGUAGE_NAMES);
+    if (!Array.isArray(CONFIG.languages) || !CONFIG.languages.length) return all;
+    var out = [];
+    for (var i = 0; i < CONFIG.languages.length; i += 1) {
+      var tag = knownLanguage(CONFIG.languages[i]);
+      if (tag && out.indexOf(tag) === -1) out.push(tag);
+    }
+    return out.length ? out : all;
+  })();
+
+  function knownEnabledLanguage(tag) {
+    var l = knownLanguage(tag);
+    return l && ENABLED_LANGUAGES.indexOf(l) !== -1 ? l : '';
+  }
+
+  var LANG = knownEnabledLanguage(document.documentElement.lang) || ENABLED_LANGUAGES[0] || 'en';
+
+  // What the deployment speaks: what a mail is written in when nobody chose.
+  // The same rule the server applies to the same value.
+  var DEPLOYMENT_LANGUAGE = knownEnabledLanguage(CONFIG.language)
+    || knownEnabledLanguage(CONFIG.locale)
+    || ENABLED_LANGUAGES[0]
+    || 'en';
 
   function t(key, vars) {
     var str = STRINGS[LANG][key];
@@ -842,11 +860,11 @@
     var d = new Date(iso);
     if (isNaN(d.getTime())) return '';
     try {
-      return d.toLocaleDateString(CONFIG.locale || undefined, {
+      return d.toLocaleDateString(LANG || CONFIG.locale || undefined, {
         year: 'numeric', month: 'long', day: 'numeric'
       });
-    } catch (e) {
-      return d.toISOString().slice(0, 10);
+    } catch (_) {
+      return iso.slice(0, 10);
     }
   }
 
@@ -2124,7 +2142,9 @@
     none.value = '';
     none.textContent = t('lang.default', { name: LANGUAGE_NAMES[DEPLOYMENT_LANGUAGE] });
     select.appendChild(none);
-    Object.keys(LANGUAGE_NAMES).forEach(function (tag) {
+    var tags = ENABLED_LANGUAGES.slice();
+    if (keep && LANGUAGE_NAMES[keep] && tags.indexOf(keep) === -1) tags.push(keep);
+    tags.forEach(function (tag) {
       var o = document.createElement('option');
       o.value = tag;
       o.textContent = LANGUAGE_NAMES[tag];

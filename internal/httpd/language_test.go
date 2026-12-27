@@ -475,3 +475,20 @@ func TestInviteAndResetFallBackToStoredUserLanguage(t *testing.T) {
 		t.Errorf("reset with explicit nl = %q / %q, want Dutch + ?lang=nl", sent[4].subject, sent[4].body)
 	}
 }
+
+func TestAuthDefaultLanguageOverridesLocale(t *testing.T) {
+	a := NewAuth(AuthOptions{
+		Locale:   "nl-NL",
+		Language: "en",
+	})
+	if a.defaultLanguage != "en" {
+		t.Fatalf("defaultLanguage = %q, want %q", a.defaultLanguage, "en")
+	}
+
+	b := NewAuth(AuthOptions{
+		Locale: "nl-NL",
+	})
+	if b.defaultLanguage != "nl" {
+		t.Fatalf("defaultLanguage without explicit Language = %q, want %q", b.defaultLanguage, "nl")
+	}
+}

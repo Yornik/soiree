@@ -167,6 +167,9 @@ type AuthOptions struct {
 	// say, which keeps the mail in step with the page its link opens.
 	Locale string
 
+	// Language overrides the deployment language derived from Locale when set.
+	Language string
+
 	// EventName is what the mails say they are about. Empty is legal and
 	// falls back to wording that names nothing, the way the digest does.
 	EventName string
@@ -230,6 +233,10 @@ func NewAuth(o AuthOptions) *Auth {
 	if log == nil {
 		log = slog.New(slog.DiscardHandler)
 	}
+	defaultLang := languageOfLocale(o.Locale)
+	if l, ok := parseLanguage(o.Language); ok {
+		defaultLang = l
+	}
 	return &Auth{
 		store:      o.Store,
 		mailer:     o.Mailer,
@@ -237,7 +244,7 @@ func NewAuth(o AuthOptions) *Auth {
 		baseURL:    strings.TrimRight(o.BaseURL, "/"),
 		trustProxy: o.TrustProxyHeaders,
 
-		defaultLanguage: languageOfLocale(o.Locale),
+		defaultLanguage: defaultLang,
 		eventName:       o.EventName,
 		event:           o.Event,
 

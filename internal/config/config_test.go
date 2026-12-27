@@ -277,6 +277,10 @@ func TestInvalidValuesRejected(t *testing.T) {
 		{"date unparseable", "SOIREE_EVENT_DATE", "next spring"},
 		{"csp neither on nor off", "SOIREE_CSP", "report-only"},
 		{"public event details not a bool", "SOIREE_PUBLIC_EVENT_DETAILS", "private"},
+		{"sponsors enabled not a bool", "SOIREE_SPONSORS_ENABLED", "sometimes"},
+		{"language unsupported", "SOIREE_LANGUAGE", "fr"},
+		{"languages unsupported entry", "SOIREE_LANGUAGES", "en,fr"},
+		{"languages empty entry", "SOIREE_LANGUAGES", "en,,nl"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -950,4 +954,59 @@ func TestInternalAPIConfig(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestLanguageAndSponsorsConfig(t *testing.T) {
+	t.Run("explicit language overrides locale and restricts flags", func(t *testing.T) {
+		t.Setenv("SOIREE_LOCALE", "nl-NL")
+		t.Setenv("SOIREE_LANGUAGE", "en-GB")
+		t.Setenv("SOIREE_LANGUAGES", "en, nl, en")
+		t.Setenv("SOIREE_SPONSORS_ENABLED", "false")
+
+		c, err := Load()
+		if err != nil {
+			t.Fatalf("Load(): %v", err)
+		}
+		if c.Language != "en" {
+			t.Errorf("Language = %q, want %q", c.Language, "en")
+		}
+		if len(c.Languages) != 2 || c.Languages[0] != "en" || c.Languages[1] != "nl" {
+			t.Errorf("Languages = %v, want [en nl]", c.Languages)
+		}
+		if !c.DisableSponsors {
+			t.Error("DisableSponsors = false, want true")
+		}
+		cc := c.Client()
+		if cc.Language != "en" {
+			t.Errorf("Client.Language = %q, want %q", cc.Language, "en")
+		}
+		if len(cc.Languages) != 2 || cc.Languages[0] != "en" || cc.Languages[1] != "nl" {
+			t.Errorf("Client.Languages = %v, want [en nl]", cc.Languages)
+		}
+		if !cc.SponsorsDisabled {
+			t.Error("Client.SponsorsDisabled = false, want true")
+		}
+	})
+
+	t.Run("restricted languages pins default when locale is excluded", func(t *testing.T) {
+		t.Setenv("SOIREE_LOCALE", "nl-NL")
+		t.Setenv("SOIREE_LANGUAGES", "en")
+
+		c, err := Load()
+		if err != nil {
+			t.Fatalf("Load(): %v", err)
+		}
+		if c.Language != "en" {
+			t.Errorf("Language = %q, want %q", c.Language, "en")
+		}
+	})
+
+	t.Run("explicit language outside SOIREE_LANGUAGES fails", func(t *testing.T) {
+		t.Setenv("SOIREE_LANGUAGE", "id")
+		t.Setenv("SOIREE_LANGUAGES", "en,nl")
+
+		if _, err := Load(); err == nil {
+			t.Fatal("Load() accepted SOIREE_LANGUAGE outside SOIREE_LANGUAGES")
+		}
+	})
 }
