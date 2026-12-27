@@ -1,5 +1,14 @@
 # soiree
 
+[![CI](https://github.com/Yornik/soiree/actions/workflows/ci.yaml/badge.svg)](https://github.com/Yornik/soiree/actions/workflows/ci.yaml)
+[![Security Scan](https://github.com/Yornik/soiree/actions/workflows/scan.yaml/badge.svg)](https://github.com/Yornik/soiree/actions/workflows/scan.yaml)
+[![Release](https://img.shields.io/github/v/release/Yornik/soiree?sort=semver&display_name=tag)](https://github.com/Yornik/soiree/releases)
+[![License: MIT](https://img.shields.io/github/license/Yornik/soiree)](LICENSE)
+[![Go Version](https://img.shields.io/github/go-mod/go-version/Yornik/soiree?logo=go&logoColor=white)](go.mod)
+[![Container](https://img.shields.io/badge/ghcr.io-soiree-blue?logo=docker)](https://github.com/Yornik/soiree/pkgs/container/soiree)
+[![Signed with Cosign](https://img.shields.io/badge/signed-cosign-0f766e)](docs/verifying-releases.md)
+[![Renovate](https://img.shields.io/badge/renovate-enabled-brightgreen?logo=renovatebot)](renovate.json)
+
 soiree is a shared budget and task planner for group events. It runs from one Go binary and one small container image.
 
 Group events often rely on one spreadsheet that one person maintains. soiree replaces that spreadsheet with a shared ledger. Each participant sees what every budget line costs, which sponsor covers it, how much is paid, and which tasks remain open.
