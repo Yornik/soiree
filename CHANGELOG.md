@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.6.0](https://github.com/Yornik/soiree/compare/v1.5.0...v1.6.0) (2026-12-27)
+
+
+### Features
+
+* add public invitation API, organiser guest tab, and task board ([#166](https://github.com/Yornik/soiree/issues/166)) ([c965c55](https://github.com/Yornik/soiree/commit/c965c552a5537ef593329dee7af7c2a54752ace4))
+
 ## [1.5.0](https://github.com/Yornik/soiree/compare/v1.4.0...v1.5.0) (2026-12-26)
 
 
