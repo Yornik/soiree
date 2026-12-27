@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.8.0](https://github.com/Yornik/soiree/compare/v1.7.0...v1.8.0) (2026-12-27)
+
+
+### Features
+
+* add deployment language config and polish admin mobile UI ([#170](https://github.com/Yornik/soiree/issues/170)) ([f5f7ef0](https://github.com/Yornik/soiree/commit/f5f7ef0d0580e2a62a56da784559d129881d5499))
+
 ## [1.7.0](https://github.com/Yornik/soiree/compare/v1.6.0...v1.7.0) (2026-12-27)
 
 
