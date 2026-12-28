@@ -288,16 +288,48 @@ All routes except `/checkin/v1/pair` require a valid door session cookie (`soire
 
 ### Visual style: classic first-class rail ticket
 
-Design every email pass and web pass card as a luxury first-class European rail ticket:
+Design every email pass and web pass card after classic European first-class rail print (Wagons-Lits / Art Deco).
+Keep the aesthetic crisp, geometric, and typographic rather than heavily illustrated.
 
-- Use a warm cream ticket background, deep navy or charcoal ink, fine hairline borders, and subtle brass accents.
-- Split each ticket visually with a perforated stub divider separating the main coupon from the boarding stub.
-- Main coupon fields: event title, first-class or edition banner, passenger (guest) name, date, venue, and invited segments.
-- Boarding stub fields: centered high-contrast Aztec code on a clean white pad, with the fallback ticket code printed underneath.
-- Stack one full rail ticket per attending person inside multi-guest household confirmation emails.
-- Build the email layout with table-based inline CSS and system serif/monospace font stacks.
-  Avoid remote webfonts and remote images so Gmail, Apple Mail, and Outlook render tickets cleanly offline.
-- Include a `@media print` stylesheet on the web receipt view so guests can print crisp physical tickets.
+```text
++--------------------------------------------------+  (  +----------------------+
+|  [NAVY HEADER]                                   |  :  |  ENTRY STUB          |
+|    EVENT TITLE                                   |  :  |                      |
+|    FIRST CLASS · ADMIT ONE                       |  :  |  +----------------+  |
+|  +--------------------------------------------+  |  :  |  |                |  |
+|  |  [IVORY COUPON INSET]                      |  |  :  |  |   AZTEC CODE   |  |
+|  |    PASSENGER: Anna de Vries                |  |  :  |  |  (white pad)   |  |
+|  |  ----------------------------------------  |  |  :  |  |                |  |
+|  |    DATE: 12 Sep 2026  ·  VENUE: Main Hall  |  |  :  |  +----------------+  |
+|  |    SEGMENTS: Ceremony, Lunch               |  |  :  |                      |
+|  |    TICKET NO: SW-7K4M                      |  |  :  |    SW-7K4M           |
+|  +--------------------------------------------+  |  :  |    SCAN AT ENTRANCE  |
++--------------------------------------------------+  )  +----------------------+
+                     ~72% main coupon              perf        ~28% stub
+```
+
+#### Palette and structure
+
+- Outer ticket frame: deep Wagons-Lits navy (`#152A40`) with crisp double-hairline antique brass rules (`#C5A467`).
+- Main coupon inset: warm ivory paper panel (`#FBF6EA`) with deep navy ink (`#152A40`) and horizontal brass dividers.
+- Stub divider: vertical dashed perforation line with semicircular top and bottom notches separating the ~72% coupon from the ~28% stub.
+- Barcode pad: pure white square pad (`#FFFFFF`) inside the navy stub for maximum Aztec contrast, with `shortCode` underneath.
+- Typography: pair one classic serif for titles and names with tracked uppercase sans or monospace for metadata and ticket numbers.
+
+#### Visual restraint rules
+
+- Use clean geometric borders (double rules, stepped Art Deco corners, optional minimal rail-tick border).
+- Do not add baroque floral filigree, curved banner text, decorative swashes, or clip-art locomotives.
+- Use real event and guest fields only (`title`, `edition_label`, `guestName`, `date_display`, `venue_name`, `segments`, `shortCode`).
+- Never hardcode gendered or wedding-only boilerplate labels (such as "Bride & Groom").
+
+#### Email, mobile, and print behavior
+
+- Stack one full rail ticket per attending guest inside multi-guest household confirmation emails.
+- Build email tickets with table-based inline CSS and system serif/monospace font stacks.
+  Avoid remote webfonts, raster background textures, and remote images so Gmail, Apple Mail, and Outlook render offline cleanly.
+- Collapse the two columns vertically under 520 px so the Aztec code stays large and easy to scan.
+- Include a `@media print` stylesheet on the web receipt view so guests can print clean physical tickets.
 
 ## Door scanner client (`check-in.example.test`)
 
