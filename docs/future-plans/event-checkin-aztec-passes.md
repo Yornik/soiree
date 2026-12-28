@@ -288,40 +288,45 @@ All routes except `/checkin/v1/pair` require a valid door session cookie (`soire
 
 ### Visual style: classic first-class rail ticket
 
-Design every email pass and web pass card as a refined European first-class letterpress rail ticket.
+Design every email pass and web pass card after European first-class railway print (Wagons-Lits / UIC 918.3).
 See the self-contained HTML mockup in [assets/rail-ticket-mockup.html](assets/rail-ticket-mockup.html) for exact proportions and print layout.
 
 ```text
-+--------------------------------------------------+  (  +----------------------+
-|  --------- FIRST CLASS · ADMIT ONE ------------  |  :  |  ENTRY STUB          |
-|                 EVENT TITLE                      |  :  |  ADMIT ONE           |
-|              --- [rail emblem] ---               |  :  |  +----------------+  |
-|             BOARDING PASS & ENTRY                |  :  |  | +            + |  |
-|  ----------------------------------------------  |  :  |  |   AZTEC CODE   |  |
-|             PASSENGER: Anna de Vries             |  :  |  |   36 x 36 mm   |  |
-|  ----------------------------------------------  |  :  |  | +            + |  |
-|  VENUE: Main Hall   --->   SEGMENTS: Ceremony    |  :  |  +----------------+  |
-|  DATE · DOORS · START · CLASS · PASS             |  :  |                      |
-|  Nº SW-7K4M · FIRST CLASS   Single Entry         |  :  |    SW-7K4M           |
-+--------------------------------------------------+  )  +----------------------+
-               ~72% main coupon                    perf        ~28% stub
++-------------------------------------------------+ : +-----------------------+
+| BILLET D'ENTREE · FIRST CLASS            +---+  | : | INSPECTION       +--+ |
+| THE CELEBRATION                          | 1 |  | : | CONTROL STUB     | 1| |
+| Personal Event Pass · Valid Single Entry +---+  | : |                  +--+ |
++=================================================+ : +=======================+
+| PASSENGER                                       | : |                       |
+| Anna de Vries                       [ADMIT ONE] | : |   +---------------+   |
++----------------------------+--------------------+ : |   |               |   |
+| VENUE                      | VALID FOR          | : |   |  AZTEC CODE   |   |
+| Main Station Hall          | Ceremony & Lunch   | : |   |  (raw white   |   |
++-----------+-------+--------+--------------------+ : |   |   39x39 mm)   |   |
+| DATE      | DOORS | START  | VALIDITY           | : |   |               |   |
+| 12 SEP 26 | 13:30 | 14:00  | SINGLE USE         | : |   +---------------+   |
++-------------------------------------------------+ : +-----------------------+
+| Nº SW-7K4M VER 01   Non-transferable            | : | SW-7K4M  ISO 24778    |
++-------------------------------------------------+ : +-----------------------+
+                 69% main coupon                  perf        31% stub
 ```
 
 #### Palette and letterpress structure
 
-- Card stock background: warm letterpress ivory (`#FAF8F3`) with optional subtle CSS dot grain.
-- Primary ink and outer border: deep navy (`#1B2A4A`).
-- Inner hairline border and rules: antique brass (`#B08D57`) with light brass accents (`#D4C3A1`).
-- Serial number and scan-prompt accent: deep crimson (`#7A263A`) in monospace (`Nº SW-7K4M`).
-- Proportions: `190 mm x 86 mm` horizontal ticket split into a 72% main coupon and 28% perforated stub.
-- Stub divider: vertical dashed perforation with semicircular top and bottom punch-out notches.
-- Emblem: one minimal geometric hairline locomotive SVG rather than heavy illustration.
-- Barcode pad: `36 mm x 36 mm` square white pad framed with four navy corner registration marks.
-- Typography: editorial serif for titles and passenger names, clean sans for micro-labels, and monospace for serial codes.
+- Card stock background: flat warm archival cream (`#F6F1E5`) on the coupon and deeper cream (`#EFE8D8`) on the stub.
+- Primary ink and heavy outer frame: deep railway navy (`#142238`) with a brass inner hairline (`#9C7B42`).
+- Serial number stamp: deep crimson (`#8B2232`) in monospace (`Nº SW-7K4M`).
+- Proportions: `190 mm x 86 mm` horizontal ticket split into a 69% main coupon and 31% perforated stub.
+- Masthead and class block: left-aligned event title paired with a solid navy `1 CLASS` square badge.
+- Compartmentalized grid: left-aligned hairline-ruled boxes for passenger, venue, invited segments, date, times, and single-use status.
+- Aligned rules: lock header and footer horizontal rules to identical heights across the vertical dashed perforation.
+- Barcode pad: `39 x 39 mm` clean white square holding the raw black-on-white Aztec symbol (`61x61` modules, 23% EC).
+- Typography: editorial serif for titles and names, crisp sans for micro-labels, and monospace for times and serials.
 
 #### Visual restraint and CSP rules
 
-- Avoid baroque floral filigree, warped banner lettering, decorative swashes, and raster texture files.
+- Avoid camera-reticle corner brackets, diagonal hatches, nested barcode placeholder boxes, and CSS dot grids.
+- Avoid baroque floral filigree, flight-card arrows, thin-stroke clip-art train dividers, and raster textures.
 - Use real event and guest fields only (`title`, `edition_label`, `guestName`, `date_display`, `venue_name`, `segments`, `shortCode`).
 - Never hardcode gendered or wedding-only boilerplate labels (such as "Bride & Groom").
 - Production templates must use zero third-party CDNs (no Tailwind CDN and no Google Fonts).
@@ -330,10 +335,10 @@ See the self-contained HTML mockup in [assets/rail-ticket-mockup.html](assets/ra
 #### Email, mobile, and A4 print behavior
 
 - Stack one full rail ticket per attending guest inside multi-guest household confirmation emails.
-- Build email tickets with table-based inline CSS so Gmail, Apple Mail, and Outlook render cleanly offline.
+- Translate the ruled compartment grid directly into table-based inline CSS for reliable offline rendering in email clients.
 - Collapse the two columns vertically under 720 px so the Aztec code stays large on phones.
 - Support A4 portrait printing (`@page { size: A4 portrait; margin: 12mm; }`) with corner trim crop marks.
-- Include an optional companion "Journey Information" panel below a dotted fold guide (venue address, dress code, arrival notes).
+- Include an optional ruled "Timetable & Arrival" slip below a dotted fold guide (schedule, venue address, check-in note).
 
 ## Door scanner client (`check-in.example.test`)
 

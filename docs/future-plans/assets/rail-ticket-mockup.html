@@ -3,15 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Soiree First-Class Rail Pass - Visual Mockup</title>
+  <title>Soiree First-Class Rail Pass - Print Reference</title>
   <style>
     :root {
-      --card-stock: #FAF8F3;
-      --navy: #1B2A4A;
-      --gold: #B08D57;
-      --gold-light: #D4C3A1;
-      --crimson: #7A263A;
-      --paper-bg: #E8E4DC;
+      --stock: #F6F1E5;
+      --stock-deep: #EFE8D8;
+      --ink: #142238;
+      --ink-muted: #4C5A6E;
+      --brass: #9C7B42;
+      --crimson: #8B2232;
+      --desk: #DCD7CC;
+      --rule: rgba(20, 34, 56, 0.28);
+      --rule-strong: #142238;
     }
 
     *, *::before, *::after {
@@ -19,42 +22,36 @@
     }
 
     body {
-      background-color: var(--paper-bg);
-      color: var(--navy);
-      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
       margin: 0;
       padding: 0 0 48px 0;
-      min-height: 100vh;
+      background: var(--desk);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
       -webkit-font-smoothing: antialiased;
     }
 
-    .font-display {
-      font-family: 'Cinzel', 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
+    .serif {
+      font-family: 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Baskerville, Georgia, serif;
     }
 
-    .font-serif-editorial {
-      font-family: 'Cormorant Garamond', 'Baskerville', 'Palatino Linotype', Georgia, serif;
+    .mono {
+      font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace;
     }
 
-    .font-mono-ticket {
-      font-family: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
-    }
-
-    /* Top utility toolbar (screen only) */
+    /* Screen utility bar */
     .toolbar {
       position: sticky;
       top: 0;
-      z-index: 50;
-      background: rgba(27, 42, 74, 0.96);
-      color: var(--card-stock);
-      border-bottom: 1px solid rgba(176, 141, 87, 0.4);
-      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+      z-index: 40;
+      background: var(--ink);
+      color: var(--stock);
+      border-bottom: 2px solid var(--brass);
     }
 
     .toolbar-inner {
-      max-width: 1024px;
+      max-width: 960px;
       margin: 0 auto;
-      padding: 12px 24px;
+      padding: 11px 24px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -62,581 +59,576 @@
       gap: 12px;
     }
 
-    .toolbar-title-wrap {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .toolbar-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 9999px;
-      background: var(--gold);
-      flex-shrink: 0;
-    }
-
     .toolbar-title {
       margin: 0;
-      font-size: 12px;
-      letter-spacing: 0.22em;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
       text-transform: uppercase;
-      color: var(--card-stock);
     }
 
     .toolbar-sub {
       margin: 2px 0 0 0;
       font-size: 11px;
-      color: rgba(212, 195, 161, 0.9);
+      color: #D2C3A3;
     }
 
     .print-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 10px 20px;
-      border: 0;
-      border-radius: 2px;
-      background: var(--gold);
-      color: var(--card-stock);
-      font-size: 12px;
-      font-weight: 500;
+      padding: 8px 16px;
+      border: 1px solid var(--brass);
+      background: transparent;
+      color: var(--stock);
+      font-size: 11px;
+      font-weight: 600;
       letter-spacing: 0.14em;
       text-transform: uppercase;
       cursor: pointer;
     }
 
     .print-btn:hover {
-      background: #9E7C48;
+      background: var(--brass);
+      color: #FFFFFF;
     }
 
+    /* A4 preview container */
     .page-wrap {
-      padding: 36px 20px;
+      padding: 32px 16px;
     }
 
-    /* A4 sheet preview */
     .a4-sheet {
       width: 100%;
       max-width: 210mm;
-      min-height: 270mm;
       margin: 0 auto;
       background: #FFFFFF;
-      box-shadow: 0 20px 50px rgba(27, 42, 74, 0.12), 0 4px 12px rgba(0, 0, 0, 0.05);
-      padding: 16mm 10mm;
-      position: relative;
+      padding: 16mm 10mm 18mm 10mm;
+      box-shadow: 0 10px 30px rgba(20, 34, 56, 0.14);
     }
 
-    .sheet-caption {
+    .sheet-meta {
+      max-width: 190mm;
+      margin: 0 auto 24px auto;
       display: flex;
-      align-items: center;
       justify-content: space-between;
-      font-size: 9px;
-      letter-spacing: 0.2em;
+      font-size: 8.5px;
+      letter-spacing: 0.14em;
       text-transform: uppercase;
-      color: rgba(27, 42, 74, 0.45);
-      margin-bottom: 32px;
-      padding: 0 4px;
+      color: var(--ink-muted);
     }
 
-    /* Subtle paper grain using pure CSS radial gradients */
-    .ticket-paper {
-      background-color: var(--card-stock);
-      background-image:
-        radial-gradient(rgba(27, 42, 74, 0.025) 1px, transparent 0),
-        radial-gradient(rgba(176, 141, 87, 0.02) 1px, transparent 0);
-      background-size: 16px 16px;
-      background-position: 0 0, 8px 8px;
-    }
-
-    /* Inline edit hover cue on screen */
+    /* Inline edit cue (screen only) */
     [contenteditable="true"] {
       outline: none;
-      border-radius: 2px;
-      transition: background-color 0.2s ease, box-shadow 0.2s ease;
-      cursor: text;
     }
 
     [contenteditable="true"]:hover {
-      background-color: rgba(176, 141, 87, 0.1);
-      box-shadow: 0 0 0 2px rgba(176, 141, 87, 0.12);
+      background: rgba(156, 123, 66, 0.12);
     }
 
     [contenteditable="true"]:focus {
-      background-color: rgba(176, 141, 87, 0.14);
-      box-shadow: 0 0 0 1px rgba(176, 141, 87, 0.55);
+      background: rgba(156, 123, 66, 0.18);
     }
 
-    /* Diagonal hatch for Aztec placeholder */
-    .aztec-hatch {
-      background-image: repeating-linear-gradient(
-        -45deg,
-        transparent,
-        transparent 6px,
-        rgba(27, 42, 74, 0.045) 6px,
-        rgba(27, 42, 74, 0.045) 7px
-      );
-    }
-
-    /* Main First-Class Ticket (~190mm x 86mm) */
-    .ticket-frame {
+    /* ================================================================
+       RAILWAY TICKET (190mm x 86mm, UIC 918.3 / European 1st Class)
+       ================================================================ */
+    .ticket-wrap {
+      position: relative;
       width: 100%;
       max-width: 190mm;
       margin: 0 auto;
-      position: relative;
     }
 
-    .crop-mark {
+    .crop {
       position: absolute;
-      width: 5mm;
-      height: 5mm;
+      width: 4.5mm;
+      height: 4.5mm;
       pointer-events: none;
     }
-    .crop-tl {
-      top: -3.5mm; left: -3.5mm;
-      border-top: 0.4pt solid rgba(27, 42, 74, 0.4);
-      border-left: 0.4pt solid rgba(27, 42, 74, 0.4);
-    }
-    .crop-tr {
-      top: -3.5mm; right: -3.5mm;
-      border-top: 0.4pt solid rgba(27, 42, 74, 0.4);
-      border-right: 0.4pt solid rgba(27, 42, 74, 0.4);
-    }
-    .crop-bl {
-      bottom: -3.5mm; left: -3.5mm;
-      border-bottom: 0.4pt solid rgba(27, 42, 74, 0.4);
-      border-left: 0.4pt solid rgba(27, 42, 74, 0.4);
-    }
-    .crop-br {
-      bottom: -3.5mm; right: -3.5mm;
-      border-bottom: 0.4pt solid rgba(27, 42, 74, 0.4);
-      border-right: 0.4pt solid rgba(27, 42, 74, 0.4);
-    }
+    .crop-tl { top: -3mm; left: -3mm; border-top: 0.5pt solid var(--ink-muted); border-left: 0.5pt solid var(--ink-muted); }
+    .crop-tr { top: -3mm; right: -3mm; border-top: 0.5pt solid var(--ink-muted); border-right: 0.5pt solid var(--ink-muted); }
+    .crop-bl { bottom: -3mm; left: -3mm; border-bottom: 0.5pt solid var(--ink-muted); border-left: 0.5pt solid var(--ink-muted); }
+    .crop-br { bottom: -3mm; right: -3mm; border-bottom: 0.5pt solid var(--ink-muted); border-right: 0.5pt solid var(--ink-muted); }
 
-    .ticket-inner {
-      position: relative;
+    .ticket {
       display: flex;
       flex-direction: row;
       height: 86mm;
-      border: 1px solid var(--navy);
-      box-shadow: 0 1px 4px rgba(27, 42, 74, 0.08);
-      overflow: hidden;
+      background: var(--stock);
+      border: 2px solid var(--rule-strong);
+      position: relative;
     }
 
-    .gold-inset-frame {
+    /* Clean inner letterpress hairline frame */
+    .ticket::after {
+      content: "";
+      position: absolute;
+      inset: 3px;
+      border: 0.75px solid var(--brass);
       pointer-events: none;
-      position: absolute;
-      inset: 4px;
-      border: 1px solid rgba(176, 141, 87, 0.75);
-      z-index: 10;
     }
 
-    .notch {
-      position: absolute;
-      width: 14px;
-      height: 14px;
-      border-radius: 9999px;
-      background-color: #FFFFFF;
-      border: 1px solid var(--navy);
-      z-index: 20;
-    }
-    .notch-top { top: -7px; left: calc(72% - 7px); }
-    .notch-bottom { bottom: -7px; left: calc(72% - 7px); }
-
-    /* Left main coupon (72%) */
-    .ticket-main {
-      width: 72%;
-      padding: 18px 26px;
+    /* Left main coupon (69%) */
+    .coupon {
+      width: 69%;
+      padding: 13px 18px 11px 18px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      position: relative;
-      z-index: 0;
     }
 
-    .header-block {
-      text-align: center;
-    }
-
-    .class-strip {
+    /* Top masthead: left-aligned railway title + bold 1st-class block */
+    .masthead {
       display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 12px;
-      margin-bottom: 4px;
+      align-items: stretch;
+      justify-content: space-between;
+      gap: 14px;
+      height: 58px;
+      padding-bottom: 8px;
+      border-bottom: 1.5px solid var(--rule-strong);
     }
 
-    .hairline-gold {
-      height: 0.5pt;
-      flex: 1;
-      background: var(--gold);
+    .masthead-left {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-width: 0;
     }
 
-    .class-label {
-      font-size: 8.5px;
-      font-weight: 500;
-      letter-spacing: 0.24em;
+    .authority {
+      font-size: 7.5px;
+      font-weight: 600;
+      letter-spacing: 0.18em;
       text-transform: uppercase;
-      color: var(--gold);
+      color: var(--brass);
+      margin: 0 0 3px 0;
     }
 
     .event-title {
       margin: 0;
-      font-size: 20px;
-      font-weight: 600;
-      letter-spacing: 0.16em;
-      color: var(--navy);
-      line-height: 1.15;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      line-height: 1.08;
+      color: var(--ink);
+      text-transform: uppercase;
     }
 
-    .emblem-row {
+    .edition-sub {
+      margin: 3px 0 0 0;
+      font-size: 8.5px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+
+    /* Authentic European solid 1st-Class square stamp */
+    .class-block {
+      flex-shrink: 0;
+      width: 48px;
+      background: var(--ink);
+      color: var(--stock);
+      border-top: 2px solid var(--brass);
+      border-bottom: 2px solid var(--brass);
       display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 12px;
-      margin: 5px 0;
-    }
-
-    .emblem-rule {
-      height: 0.5pt;
-      width: 48px;
-      background: rgba(27, 42, 74, 0.25);
-    }
-
-    .emblem-svg {
-      width: 56px;
-      height: 20px;
-    }
-
-    .sub-banner {
-      margin: 0;
-      font-size: 9px;
-      letter-spacing: 0.26em;
-      text-transform: uppercase;
-      color: rgba(27, 42, 74, 0.7);
-      font-weight: 500;
-    }
-
-    /* Passenger name band */
-    .passenger-band {
+      padding: 4px 0;
       text-align: center;
-      margin: 6px 0;
-      padding: 6px 0;
-      border-top: 1px solid rgba(27, 42, 74, 0.15);
-      border-bottom: 1px solid rgba(27, 42, 74, 0.15);
     }
 
-    .passenger-kicker {
+    .class-num {
+      font-size: 27px;
+      font-weight: 700;
+      line-height: 0.95;
+      color: var(--stock);
+    }
+
+    .class-word {
+      margin-top: 2px;
+      font-size: 6.5px;
+      font-weight: 600;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: #D9C396;
+    }
+
+    /* Ruled tabular compartments (authentic Fahrkarte / Billet layout) */
+    .compartments {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 6px 0 4px 0;
+    }
+
+    .row-passenger {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 6px 0 10px 0;
+      border-bottom: 0.75px solid var(--rule);
+    }
+
+    .field-label {
       display: block;
       font-size: 7px;
-      letter-spacing: 0.24em;
-      text-transform: uppercase;
-      color: var(--gold);
-      margin-bottom: 2px;
       font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      margin-bottom: 2px;
     }
 
     .passenger-name {
-      font-size: 28px;
-      font-weight: 600;
-      letter-spacing: 0.05em;
-      color: var(--navy);
-      line-height: 1.05;
+      font-size: 23px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      line-height: 1.08;
+      color: var(--ink);
     }
 
-    /* Route + Metadata */
-    .route-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding-bottom: 7px;
-      margin-bottom: 7px;
-      border-bottom: 1px solid rgba(27, 42, 74, 0.12);
-    }
-
-    .route-col { flex: 1; }
-    .route-col.right { text-align: right; }
-
-    .route-label {
-      display: block;
+    .admit-tag {
+      flex-shrink: 0;
       font-size: 7.5px;
-      letter-spacing: 0.22em;
+      font-weight: 600;
+      letter-spacing: 0.14em;
       text-transform: uppercase;
-      color: var(--gold);
-      font-weight: 600;
+      color: var(--ink);
+      border: 0.75px solid var(--ink);
+      padding: 3px 7px;
+      margin-bottom: 2px;
     }
 
-    .route-val {
-      font-size: 12.5px;
-      font-weight: 600;
-      letter-spacing: 0.1em;
-      color: var(--navy);
-    }
-
-    .route-arrow {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      padding: 0 6px;
-      color: var(--gold);
-    }
-
-    .route-dot {
-      width: 4px;
-      height: 4px;
-      border-radius: 9999px;
-      background: var(--gold);
-    }
-
-    .route-line {
-      width: 48px;
-      height: 0.6pt;
-      background: var(--gold);
-    }
-
-    .meta-grid {
+    /* 2-column ruled compartment for Venue & Segments */
+    .row-split {
       display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
-      gap: 8px 10px;
-      text-align: left;
+      grid-template-columns: 1.25fr 1fr;
+      border-bottom: 0.75px solid var(--rule);
     }
 
-    .meta-label {
+    .cell {
+      padding: 7px 10px 7px 0;
+    }
+
+    .cell + .cell {
+      padding-left: 12px;
+      padding-right: 0;
+      border-left: 0.75px solid var(--rule);
+    }
+
+    .cell-value {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.2;
+    }
+
+    .cell-sub {
       display: block;
-      font-size: 7px;
-      letter-spacing: 0.2em;
-      text-transform: uppercase;
-      color: rgba(27, 42, 74, 0.55);
+      font-size: 9px;
+      color: var(--ink-muted);
+      margin-top: 1px;
+    }
+
+    /* 4-column tabular date/time/pass strip */
+    .row-meta {
+      display: grid;
+      grid-template-columns: 1.25fr 0.75fr 0.75fr 1fr;
+    }
+
+    .meta-cell {
+      padding: 7px 8px 6px 0;
+    }
+
+    .meta-cell + .meta-cell {
+      padding-left: 10px;
+      border-left: 0.75px solid var(--rule);
     }
 
     .meta-val {
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 600;
-      color: var(--navy);
+      color: var(--ink);
+      letter-spacing: 0.02em;
     }
 
-    .serial-footer {
+    /* Bottom serial & control footer */
+    .coupon-footer {
+      height: 26px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding-top: 8px;
-      margin-top: 6px;
-      border-top: 1px solid rgba(27, 42, 74, 0.15);
-      font-size: 8.5px;
+      padding-top: 6px;
+      border-top: 1px solid var(--brass);
+      font-size: 8px;
     }
 
-    .serial-no {
-      letter-spacing: 0.14em;
+    .serial-stamp {
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
       color: var(--crimson);
-      font-weight: 500;
     }
 
-    .serial-note {
-      letter-spacing: 0.16em;
+    .serial-ver {
+      margin-left: 8px;
+      font-size: 7.5px;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      color: var(--ink-muted);
+    }
+
+    .conditions {
+      font-size: 7px;
+      letter-spacing: 0.12em;
       text-transform: uppercase;
-      color: rgba(27, 42, 74, 0.55);
-      font-weight: 500;
+      color: var(--ink-muted);
     }
 
-    /* Right entry stub (28%) */
-    .ticket-stub {
-      width: 28%;
-      border-left: 1px dashed rgba(27, 42, 74, 0.45);
-      padding: 18px 14px;
+    /* ================================================================
+       RIGHT CONTROL STUB (31%) - RAW RAZOR-SHARP AZTEC CODE ON PAPER
+       ================================================================ */
+    .stub {
+      width: 31%;
+      border-left: 1px dashed rgba(20, 34, 56, 0.55);
+      background: var(--stock-deep);
+      padding: 13px 14px 11px 14px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: space-between;
-      text-align: center;
-      background: rgba(250, 248, 243, 0.7);
-    }
-
-    .stub-heading {
-      margin: 0;
-      font-size: 9px;
-      font-weight: 600;
-      letter-spacing: 0.24em;
-      text-transform: uppercase;
-      color: var(--navy);
-    }
-
-    .stub-sub {
-      margin: 2px 0 0 0;
-      font-size: 7.5px;
-      letter-spacing: 0.22em;
-      text-transform: uppercase;
-      color: var(--gold);
-      font-weight: 500;
-    }
-
-    .aztec-box {
       position: relative;
-      width: 36mm;
-      height: 36mm;
-      max-width: 138px;
-      max-height: 138px;
-      padding: 6px;
+    }
+
+    .stub-head {
+      width: 100%;
+      height: 58px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      padding-bottom: 8px;
+      border-bottom: 1.5px solid var(--rule-strong);
+    }
+
+    .stub-head-left {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .stub-kicker {
+      font-size: 7px;
+      font-weight: 600;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--brass);
+    }
+
+    .stub-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--ink);
+      line-height: 1.1;
+    }
+
+    .stub-class {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 26px;
+      background: var(--ink);
+      color: var(--stock);
+      border-top: 1.5px solid var(--brass);
+      border-bottom: 1.5px solid var(--brass);
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    /* Clean white optical pad: zero viewfinder brackets, zero hatches */
+    .aztec-pad {
+      width: 39mm;
+      height: 39mm;
+      max-width: 148px;
+      max-height: 148px;
+      padding: 2.2mm;
+      background: #FFFFFF;
+      border: 0.75px solid rgba(20, 34, 56, 0.25);
       display: flex;
       align-items: center;
       justify-content: center;
-      border: 1px solid rgba(27, 42, 74, 0.2);
     }
 
-    .reg {
-      position: absolute;
-      width: 10px;
-      height: 10px;
-    }
-    .reg-tl { top: 0; left: 0; border-top: 1.5px solid var(--navy); border-left: 1.5px solid var(--navy); }
-    .reg-tr { top: 0; right: 0; border-top: 1.5px solid var(--navy); border-right: 1.5px solid var(--navy); }
-    .reg-bl { bottom: 0; left: 0; border-bottom: 1.5px solid var(--navy); border-left: 1.5px solid var(--navy); }
-    .reg-br { bottom: 0; right: 0; border-bottom: 1.5px solid var(--navy); border-right: 1.5px solid var(--navy); }
-
-    .aztec-inner {
+    .aztec-svg {
       width: 100%;
       height: 100%;
-      background: #FFFFFF;
-      border: 1px solid rgba(176, 141, 87, 0.5);
-      padding: 8px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
+      display: block;
     }
 
-    .aztec-label {
-      font-size: 7px;
-      font-weight: 500;
-      letter-spacing: 0.06em;
-      color: var(--navy);
-      line-height: 1.25;
-      text-transform: uppercase;
-    }
-
-    .aztec-scan {
-      font-style: italic;
-      font-size: 9px;
-      color: var(--crimson);
-      margin-top: 4px;
-    }
-
-    .stub-footer {
+    .stub-foot {
       width: 100%;
-      padding-top: 8px;
-      border-top: 1px solid rgba(27, 42, 74, 0.15);
-    }
-
-    .stub-footer p {
-      margin: 0;
-      font-size: 6.5px;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      color: rgba(27, 42, 74, 0.65);
-      line-height: 1.35;
-    }
-
-    /* Fold guide and companion Journey Information panel */
-    .fold-guide {
-      max-width: 190mm;
-      margin: 44px auto;
+      height: 26px;
+      padding-top: 6px;
+      border-top: 1px solid var(--brass);
       display: flex;
       align-items: center;
-      gap: 16px;
-      font-size: 8px;
-      letter-spacing: 0.25em;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .stub-code {
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      color: var(--crimson);
+    }
+
+    .stub-meta {
+      font-size: 6.5px;
+      letter-spacing: 0.1em;
       text-transform: uppercase;
-      color: rgba(27, 42, 74, 0.35);
+      color: var(--ink-muted);
     }
 
-    .fold-rule {
+    /* ================================================================
+       COMPANION TIMETABLE & ARRIVAL SLIP (Swiss Railway Table Grammar)
+       ================================================================ */
+    .fold-line {
+      max-width: 190mm;
+      margin: 26px auto;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 7.5px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+
+    .fold-line::before,
+    .fold-line::after {
+      content: "";
       flex: 1;
-      border-top: 1px dotted rgba(27, 42, 74, 0.25);
+      border-top: 1px dotted rgba(20, 34, 56, 0.35);
     }
 
-    .journey-panel {
+    .timetable {
       max-width: 190mm;
       margin: 0 auto;
-      border: 1px solid rgba(27, 42, 74, 0.25);
-      padding: 32px;
-      position: relative;
-      text-align: center;
+      background: var(--stock);
+      border: 1px solid var(--rule-strong);
+      padding: 16px 20px;
     }
 
-    .journey-inset {
-      pointer-events: none;
-      position: absolute;
-      inset: 5px;
-      border: 1px solid rgba(176, 141, 87, 0.4);
+    .tt-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      padding-bottom: 8px;
+      border-bottom: 1.5px solid var(--rule-strong);
+      margin-bottom: 12px;
     }
 
-    .journey-kicker {
-      margin: 0 0 4px 0;
-      font-size: 8.5px;
-      letter-spacing: 0.26em;
-      text-transform: uppercase;
-      color: var(--gold);
-      font-weight: 500;
-    }
-
-    .journey-title {
-      margin: 0 0 24px 0;
-      font-size: 18px;
+    .tt-title {
+      margin: 0;
+      font-size: 12px;
+      font-weight: 700;
       letter-spacing: 0.16em;
       text-transform: uppercase;
-      color: var(--navy);
+      color: var(--ink);
     }
 
-    .journey-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 24px;
-      text-align: left;
-      border-top: 1px solid rgba(27, 42, 74, 0.15);
-      border-bottom: 1px solid rgba(27, 42, 74, 0.15);
-      padding: 24px 0;
-    }
-
-    .journey-col h3 {
-      margin: 0 0 6px 0;
+    .tt-sub {
       font-size: 8px;
-      letter-spacing: 0.22em;
+      letter-spacing: 0.14em;
       text-transform: uppercase;
-      color: var(--gold);
+      color: var(--brass);
       font-weight: 600;
     }
 
-    .journey-col p {
+    .tt-body {
+      display: grid;
+      grid-template-columns: 1.1fr 1fr;
+      gap: 20px;
+    }
+
+    .tt-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11px;
+    }
+
+    .tt-table td {
+      padding: 5px 0;
+      border-bottom: 0.5px solid var(--rule);
+      vertical-align: top;
+    }
+
+    .tt-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .tt-time {
+      width: 54px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .tt-event {
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .tt-place {
+      text-align: right;
+      color: var(--ink-muted);
+      font-size: 10px;
+    }
+
+    .tt-notes {
+      border-left: 0.75px solid var(--rule);
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11px;
+      line-height: 1.45;
+    }
+
+    .tt-notes p {
       margin: 0;
-      font-size: 14.5px;
-      line-height: 1.55;
-      color: var(--navy);
     }
 
-    .journey-note {
-      margin: 22px 0 0 0;
-      font-style: italic;
-      font-size: 13.5px;
-      color: rgba(27, 42, 74, 0.75);
-    }
-
-    /* Responsive stack on narrow mobile screens */
+    /* Mobile stacking under 720px */
     @media (max-width: 720px) {
-      .page-wrap { padding: 16px 10px; }
-      .a4-sheet { padding: 18px 12px; min-height: auto; }
-      .crop-mark, .notch { display: none; }
-      .ticket-inner { flex-direction: column; height: auto; }
-      .ticket-main { width: 100%; padding: 18px 16px; }
-      .ticket-stub {
+      .page-wrap { padding: 14px 8px; }
+      .a4-sheet { padding: 14px 10px; }
+      .crop { display: none; }
+      .ticket { flex-direction: column; height: auto; }
+      .coupon { width: 100%; padding: 16px 14px; }
+      .stub {
         width: 100%;
         border-left: none;
-        border-top: 1px dashed rgba(27, 42, 74, 0.45);
+        border-top: 1px dashed rgba(20, 34, 56, 0.55);
         gap: 14px;
+        padding: 16px 14px;
       }
-      .meta-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .journey-grid { grid-template-columns: 1fr; }
+      .row-split { grid-template-columns: 1fr; }
+      .cell + .cell { border-left: none; border-top: 0.75px solid var(--rule); padding-left: 0; }
+      .row-meta { grid-template-columns: repeat(2, 1fr); }
+      .meta-cell:nth-child(3) { border-left: none; padding-left: 0; border-top: 0.75px solid var(--rule); }
+      .meta-cell:nth-child(4) { border-top: 0.75px solid var(--rule); }
+      .tt-body { grid-template-columns: 1fr; }
+      .tt-notes { border-left: none; border-top: 0.75px solid var(--rule); padding-left: 0; padding-top: 10px; }
     }
 
-    /* Exact A4 Portrait print styling */
+    /* A4 Portrait Print */
     @page {
       size: A4 portrait;
       margin: 12mm;
@@ -656,239 +648,182 @@
 
       .no-print { display: none !important; }
       .page-wrap { padding: 0 !important; }
-
       .a4-sheet {
-        width: 100% !important;
         max-width: none !important;
-        min-height: auto !important;
-        margin: 0 !important;
-        padding: 6mm 0 0 0 !important;
+        padding: 4mm 0 0 0 !important;
         box-shadow: none !important;
       }
-
-      .ticket-frame {
+      .ticket-wrap {
         width: 186mm !important;
         max-width: 186mm !important;
         page-break-inside: avoid;
       }
-
-      .ticket-inner {
+      .ticket {
         height: 86mm !important;
         flex-direction: row !important;
       }
-
-      .ticket-main { width: 72% !important; }
-      .ticket-stub {
-        width: 28% !important;
-        border-left: 1px dashed rgba(27, 42, 74, 0.5) !important;
+      .coupon { width: 69% !important; }
+      .stub {
+        width: 31% !important;
+        border-left: 1px dashed rgba(20, 34, 56, 0.55) !important;
         border-top: none !important;
       }
-
-      .crop-mark, .notch { display: block !important; }
-
-      [contenteditable="true"],
-      [contenteditable="true"]:hover,
-      [contenteditable="true"]:focus {
-        background-color: transparent !important;
-        box-shadow: none !important;
-      }
+      .crop { display: block !important; }
     }
   </style>
 </head>
 <body>
   <header class="toolbar no-print">
     <div class="toolbar-inner">
-      <div class="toolbar-title-wrap">
-        <div class="toolbar-dot"></div>
-        <div>
-          <p class="toolbar-title font-display">Soiree First-Class Rail Pass Mockup</p>
-          <p class="toolbar-sub">Zero-CDN reference &bull; Click any field to preview edits &bull; Prints cleanly on A4 with crop marks</p>
-        </div>
+      <div>
+        <p class="toolbar-title serif">Soiree Entry Pass &middot; Rail Print Reference</p>
+        <p class="toolbar-sub">Zero-CDN letterpress mockup &middot; Real 61&times;61 ISO/IEC 24778 Aztec sample &middot; Click fields to preview edits</p>
       </div>
-      <button type="button" class="print-btn" id="printBtn">Print / Save as A4 PDF</button>
+      <button type="button" class="print-btn" id="printBtn">Print / Save A4 PDF</button>
     </div>
   </header>
 
   <main class="page-wrap">
     <div class="a4-sheet">
-      <div class="sheet-caption">
-        <span>Cut along outer crop marks</span>
-        <span>Format: 190 &times; 86 mm &bull; First-Class Letterpress Edition</span>
+      <div class="sheet-meta mono">
+        <span>Trim along outer crop marks</span>
+        <span>190 &times; 86 mm &middot; UIC 918.3 / Aztec Pass</span>
       </div>
 
-      <section class="ticket-frame" aria-label="First-Class Event Entry Pass">
-        <div class="crop-mark crop-tl"></div>
-        <div class="crop-mark crop-tr"></div>
-        <div class="crop-mark crop-bl"></div>
-        <div class="crop-mark crop-br"></div>
+      <section class="ticket-wrap" aria-label="First-Class Event Entry Pass">
+        <div class="crop crop-tl"></div>
+        <div class="crop crop-tr"></div>
+        <div class="crop crop-bl"></div>
+        <div class="crop crop-br"></div>
 
-        <div class="ticket-paper ticket-inner">
-          <div class="gold-inset-frame"></div>
-          <div class="notch notch-top"></div>
-          <div class="notch notch-bottom"></div>
-
-          <!-- Left: main ticket coupon (72%) -->
-          <div class="ticket-main">
-            <div class="header-block">
-              <div class="class-strip">
-                <span class="hairline-gold"></span>
-                <span class="class-label" contenteditable="true">First Class &bull; Admit One</span>
-                <span class="hairline-gold"></span>
+        <div class="ticket">
+          <!-- Left: compartmentalized main coupon (69%) -->
+          <div class="coupon">
+            <div class="masthead">
+              <div class="masthead-left">
+                <p class="authority" contenteditable="true">Billet d&rsquo;Entr&eacute;e &middot; First Class</p>
+                <h1 class="event-title serif" contenteditable="true">The Celebration</h1>
+                <p class="edition-sub" contenteditable="true">Personal Event Pass &middot; Valid Single Entry</p>
               </div>
-
-              <h1 class="event-title font-display" contenteditable="true">THE CELEBRATION</h1>
-
-              <div class="emblem-row">
-                <span class="emblem-rule"></span>
-                <svg class="emblem-svg" viewBox="0 0 120 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                  <line x1="6" y1="30" x2="114" y2="30" stroke="#B08D57" stroke-width="1"/>
-                  <line x1="14" y1="33" x2="106" y2="33" stroke="#1B2A4A" stroke-width="0.6" stroke-dasharray="3 2"/>
-                  <path d="M22 25 H90 L98 25 L92 18 H88 V12 H60 V18 H34 V25" stroke="#1B2A4A" stroke-width="1.2" stroke-linejoin="round"/>
-                  <path d="M31 12 H63" stroke="#1B2A4A" stroke-width="1.4" stroke-linecap="round"/>
-                  <path d="M36 12 V18 H58 V12" stroke="#1B2A4A" stroke-width="1"/>
-                  <rect x="40" y="13.5" width="6" height="3.5" stroke="#B08D57" stroke-width="0.8"/>
-                  <rect x="48" y="13.5" width="6" height="3.5" stroke="#B08D57" stroke-width="0.8"/>
-                  <path d="M81 18 V9 H87 V18" stroke="#1B2A4A" stroke-width="1.1" stroke-linejoin="round"/>
-                  <path d="M79.5 9 H88.5" stroke="#1B2A4A" stroke-width="1.2" stroke-linecap="round"/>
-                  <path d="M67 18 C67 13 73 13 73 18" stroke="#1B2A4A" stroke-width="1.1"/>
-                  <circle cx="38" cy="27.5" r="2.5" fill="#FAF8F3" stroke="#1B2A4A" stroke-width="1.1"/>
-                  <circle cx="48" cy="27.5" r="2.5" fill="#FAF8F3" stroke="#1B2A4A" stroke-width="1.1"/>
-                  <circle cx="62" cy="27.5" r="2.5" fill="#FAF8F3" stroke="#1B2A4A" stroke-width="1.1"/>
-                  <circle cx="72" cy="27.5" r="2.5" fill="#FAF8F3" stroke="#1B2A4A" stroke-width="1.1"/>
-                  <circle cx="85" cy="28" r="1.9" fill="#FAF8F3" stroke="#1B2A4A" stroke-width="1.1"/>
-                  <line x1="38" y1="27.5" x2="72" y2="27.5" stroke="#B08D57" stroke-width="0.9"/>
-                  <circle cx="91.5" cy="20" r="1" fill="#B08D57"/>
-                </svg>
-                <span class="emblem-rule"></span>
+              <div class="class-block" aria-label="First Class">
+                <span class="class-num serif">1</span>
+                <span class="class-word">Class</span>
               </div>
-
-              <p class="sub-banner" contenteditable="true">Boarding Pass &amp; Entry Ticket</p>
             </div>
 
-            <div class="passenger-band">
-              <span class="passenger-kicker">Passenger</span>
-              <div class="passenger-name font-serif-editorial" contenteditable="true">Anna de Vries</div>
-            </div>
+            <div class="compartments">
+              <div class="row-passenger">
+                <div>
+                  <span class="field-label">Passenger</span>
+                  <div class="passenger-name serif" contenteditable="true">Anna de Vries</div>
+                </div>
+                <span class="admit-tag" contenteditable="true">Admit One</span>
+              </div>
 
-            <div>
-              <div class="route-row">
-                <div class="route-col">
-                  <span class="route-label">Venue</span>
-                  <span class="route-val font-display" contenteditable="true">MAIN STATION HALL</span>
+              <div class="row-split">
+                <div class="cell">
+                  <span class="field-label">Venue</span>
+                  <div class="cell-value serif" contenteditable="true">Main Station Hall</div>
+                  <span class="cell-sub" contenteditable="true">Stationsplein 1, Example City</span>
                 </div>
-                <div class="route-arrow" aria-hidden="true">
-                  <span class="route-dot"></span>
-                  <span class="route-line"></span>
-                  <svg width="10" height="10" viewBox="0 0 12 12" fill="none">
-                    <path d="M4 2L8 6L4 10" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
-                  </svg>
-                </div>
-                <div class="route-col right">
-                  <span class="route-label">Segments</span>
-                  <span class="route-val font-display" contenteditable="true">CEREMONY &amp; LUNCH</span>
+                <div class="cell">
+                  <span class="field-label">Valid For</span>
+                  <div class="cell-value serif" contenteditable="true">Ceremony &amp; Lunch</div>
+                  <span class="cell-sub" contenteditable="true">Invited segments</span>
                 </div>
               </div>
 
-              <div class="meta-grid">
-                <div>
-                  <span class="meta-label">Date</span>
-                  <span class="meta-val font-serif-editorial" contenteditable="true">12 Sep 2026</span>
+              <div class="row-meta">
+                <div class="meta-cell">
+                  <span class="field-label">Date</span>
+                  <span class="meta-val mono" contenteditable="true">12 SEP 2026</span>
                 </div>
-                <div>
-                  <span class="meta-label">Doors</span>
-                  <span class="meta-val font-serif-editorial" contenteditable="true">13:30</span>
+                <div class="meta-cell">
+                  <span class="field-label">Doors</span>
+                  <span class="meta-val mono" contenteditable="true">13:30</span>
                 </div>
-                <div>
-                  <span class="meta-label">Start</span>
-                  <span class="meta-val font-serif-editorial" contenteditable="true">14:00</span>
+                <div class="meta-cell">
+                  <span class="field-label">Start</span>
+                  <span class="meta-val mono" contenteditable="true">14:00</span>
                 </div>
-                <div>
-                  <span class="meta-label">Class</span>
-                  <span class="meta-val font-serif-editorial" contenteditable="true">First Class</span>
-                </div>
-                <div>
-                  <span class="meta-label">Pass</span>
-                  <span class="meta-val font-serif-editorial" contenteditable="true">Personal</span>
+                <div class="meta-cell">
+                  <span class="field-label">Validity</span>
+                  <span class="meta-val mono" contenteditable="true">SINGLE USE</span>
                 </div>
               </div>
             </div>
 
-            <div class="serial-footer">
-              <span class="serial-no font-mono-ticket" contenteditable="true">N&ordm; SW-7K4M &bull; FIRST CLASS</span>
-              <span class="serial-note" contenteditable="true">Personal Pass &bull; Single Entry</span>
+            <div class="coupon-footer">
+              <div>
+                <span class="serial-stamp mono" contenteditable="true">N&ordm; SW-7K4M</span>
+                <span class="serial-ver mono">VER 01</span>
+              </div>
+              <span class="conditions">Non-transferable &middot; Keep email or screenshot</span>
             </div>
           </div>
 
-          <!-- Right: perforated entry stub (28%) -->
-          <div class="ticket-stub">
-            <div>
-              <p class="stub-heading font-display" contenteditable="true">Entry Stub</p>
-              <p class="stub-sub" contenteditable="true">Admit One</p>
-            </div>
-
-            <div class="aztec-box aztec-hatch">
-              <span class="reg reg-tl"></span>
-              <span class="reg reg-tr"></span>
-              <span class="reg reg-bl"></span>
-              <span class="reg reg-br"></span>
-
-              <div class="aztec-inner">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" style="color: rgba(27,42,74,0.35); margin-bottom: 6px;" aria-hidden="true">
-                  <rect x="2" y="2" width="20" height="20" stroke="currentColor" stroke-width="1"/>
-                  <rect x="5" y="5" width="14" height="14" stroke="currentColor" stroke-width="1"/>
-                  <rect x="8" y="8" width="8" height="8" stroke="currentColor" stroke-width="1"/>
-                  <rect x="11" y="11" width="2" height="2" fill="currentColor"/>
-                </svg>
-                <span class="aztec-label font-mono-ticket">Aztec Code<br/>36 &times; 36 mm</span>
-                <span class="aztec-scan font-serif-editorial">Scan upon arrival</span>
+          <!-- Right: control stub with real naked Aztec code (31%) -->
+          <div class="stub">
+            <div class="stub-head">
+              <div class="stub-head-left">
+                <span class="stub-kicker">Inspection</span>
+                <span class="stub-title serif">Control Stub</span>
               </div>
+              <span class="stub-class serif" aria-label="First Class">1</span>
             </div>
 
-            <div class="stub-footer">
-              <p class="font-mono-ticket" contenteditable="true">SW-7K4M<br/>Station Check</p>
+            <div class="aztec-pad">
+              <svg class="aztec-svg" viewBox="0 0 61 61" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Sample Aztec pass code"><rect width="61" height="61" fill="#FFFFFF"/><path fill="#000000" d="M2 0h1v1h-1zM5 0h4v1h-4zM10 0h1v1h-1zM13 0h2v1h-2zM16 0h1v1h-1zM19 0h2v1h-2zM22 0h1v1h-1zM25 0h2v1h-2zM28 0h4v1h-4zM33 0h2v1h-2zM36 0h2v1h-2zM39 0h1v1h-1zM41 0h1v1h-1zM43 0h6v1h-6zM51 0h1v1h-1zM54 0h2v1h-2zM57 0h4v1h-4zM3 1h1v1h-1zM6 1h2v1h-2zM10 1h2v1h-2zM13 1h1v1h-1zM15 1h3v1h-3zM19 1h3v1h-3zM23 1h3v1h-3zM27 1h1v1h-1zM29 1h1v1h-1zM32 1h1v1h-1zM34 1h3v1h-3zM40 1h3v1h-3zM44 1h1v1h-1zM47 1h2v1h-2zM50 1h2v1h-2zM53 1h1v1h-1zM2 2h1v1h-1zM7 2h2v1h-2zM10 2h3v1h-3zM14 2h1v1h-1zM19 2h1v1h-1zM21 2h10v1h-10zM33 2h5v1h-5zM40 2h2v1h-2zM44 2h1v1h-1zM46 2h2v1h-2zM49 2h4v1h-4zM54 2h1v1h-1zM59 2h2v1h-2zM2 3h1v1h-1zM4 3h3v1h-3zM8 3h1v1h-1zM12 3h2v1h-2zM15 3h2v1h-2zM18 3h4v1h-4zM23 3h1v1h-1zM25 3h2v1h-2zM29 3h1v1h-1zM31 3h1v1h-1zM34 3h1v1h-1zM36 3h1v1h-1zM38 3h1v1h-1zM44 3h1v1h-1zM47 3h2v1h-2zM52 3h1v1h-1zM54 3h2v1h-2zM57 3h3v1h-3zM0 4h1v1h-1zM2 4h5v1h-5zM8 4h3v1h-3zM14 4h3v1h-3zM18 4h2v1h-2zM24 4h2v1h-2zM27 4h5v1h-5zM36 4h3v1h-3zM40 4h1v1h-1zM42 4h3v1h-3zM46 4h1v1h-1zM48 4h1v1h-1zM50 4h1v1h-1zM54 4h2v1h-2zM57 4h1v1h-1zM60 4h1v1h-1zM0 5h1v1h-1zM2 5h2v1h-2zM6 5h2v1h-2zM9 5h4v1h-4zM18 5h4v1h-4zM23 5h1v1h-1zM26 5h1v1h-1zM28 5h1v1h-1zM31 5h4v1h-4zM36 5h1v1h-1zM38 5h3v1h-3zM43 5h1v1h-1zM45 5h1v1h-1zM48 5h1v1h-1zM50 5h4v1h-4zM56 5h3v1h-3zM1 6h2v1h-2zM5 6h1v1h-1zM7 6h1v1h-1zM11 6h1v1h-1zM13 6h2v1h-2zM16 6h1v1h-1zM23 6h1v1h-1zM26 6h1v1h-1zM28 6h1v1h-1zM30 6h1v1h-1zM32 6h1v1h-1zM35 6h1v1h-1zM39 6h1v1h-1zM41 6h1v1h-1zM45 6h2v1h-2zM48 6h1v1h-1zM53 6h3v1h-3zM57 6h2v1h-2zM0 7h1v1h-1zM2 7h3v1h-3zM7 7h2v1h-2zM10 7h2v1h-2zM13 7h1v1h-1zM17 7h1v1h-1zM19 7h5v1h-5zM25 7h1v1h-1zM27 7h2v1h-2zM31 7h1v1h-1zM34 7h2v1h-2zM38 7h2v1h-2zM42 7h1v1h-1zM44 7h2v1h-2zM49 7h5v1h-5zM55 7h1v1h-1zM58 7h3v1h-3zM2 8h2v1h-2zM5 8h1v1h-1zM7 8h1v1h-1zM10 8h1v1h-1zM13 8h3v1h-3zM17 8h3v1h-3zM21 8h2v1h-2zM24 8h2v1h-2zM29 8h2v1h-2zM32 8h1v1h-1zM36 8h1v1h-1zM38 8h1v1h-1zM42 8h5v1h-5zM50 8h1v1h-1zM53 8h1v1h-1zM56 8h5v1h-5zM0 9h2v1h-2zM3 9h8v1h-8zM13 9h1v1h-1zM15 9h1v1h-1zM17 9h2v1h-2zM20 9h1v1h-1zM22 9h1v1h-1zM25 9h1v1h-1zM29 9h1v1h-1zM31 9h2v1h-2zM35 9h1v1h-1zM38 9h1v1h-1zM41 9h1v1h-1zM43 9h3v1h-3zM47 9h1v1h-1zM51 9h3v1h-3zM55 9h3v1h-3zM60 9h1v1h-1zM0 10h4v1h-4zM9 10h2v1h-2zM12 10h1v1h-1zM14 10h8v1h-8zM23 10h2v1h-2zM27 10h5v1h-5zM33 10h3v1h-3zM37 10h4v1h-4zM42 10h1v1h-1zM44 10h3v1h-3zM48 10h4v1h-4zM54 10h2v1h-2zM57 10h1v1h-1zM2 11h1v1h-1zM6 11h2v1h-2zM9 11h2v1h-2zM13 11h1v1h-1zM18 11h2v1h-2zM23 11h1v1h-1zM31 11h1v1h-1zM33 11h4v1h-4zM38 11h1v1h-1zM44 11h2v1h-2zM47 11h1v1h-1zM50 11h3v1h-3zM56 11h2v1h-2zM1 12h2v1h-2zM4 12h2v1h-2zM7 12h2v1h-2zM10 12h3v1h-3zM14 12h1v1h-1zM16 12h1v1h-1zM18 12h3v1h-3zM25 12h1v1h-1zM27 12h1v1h-1zM29 12h2v1h-2zM33 12h2v1h-2zM36 12h2v1h-2zM40 12h1v1h-1zM42 12h6v1h-6zM50 12h2v1h-2zM53 12h1v1h-1zM55 12h1v1h-1zM60 12h1v1h-1zM0 13h2v1h-2zM3 13h3v1h-3zM7 13h2v1h-2zM10 13h1v1h-1zM13 13h1v1h-1zM17 13h2v1h-2zM20 13h2v1h-2zM25 13h2v1h-2zM28 13h1v1h-1zM32 13h4v1h-4zM38 13h2v1h-2zM41 13h2v1h-2zM44 13h1v1h-1zM47 13h1v1h-1zM51 13h5v1h-5zM57 13h1v1h-1zM0 14h1v1h-1zM2 14h1v1h-1zM4 14h1v1h-1zM6 14h1v1h-1zM8 14h1v1h-1zM10 14h1v1h-1zM12 14h1v1h-1zM14 14h1v1h-1zM16 14h1v1h-1zM18 14h1v1h-1zM20 14h1v1h-1zM22 14h1v1h-1zM24 14h1v1h-1zM26 14h1v1h-1zM28 14h1v1h-1zM30 14h1v1h-1zM32 14h1v1h-1zM34 14h1v1h-1zM36 14h1v1h-1zM38 14h1v1h-1zM40 14h1v1h-1zM42 14h1v1h-1zM44 14h1v1h-1zM46 14h1v1h-1zM48 14h1v1h-1zM50 14h1v1h-1zM52 14h1v1h-1zM54 14h1v1h-1zM56 14h1v1h-1zM58 14h1v1h-1zM60 14h1v1h-1zM0 15h1v1h-1zM2 15h2v1h-2zM5 15h1v1h-1zM7 15h2v1h-2zM10 15h1v1h-1zM13 15h1v1h-1zM19 15h2v1h-2zM22 15h4v1h-4zM27 15h1v1h-1zM29 15h1v1h-1zM31 15h1v1h-1zM35 15h1v1h-1zM37 15h1v1h-1zM40 15h1v1h-1zM42 15h4v1h-4zM48 15h2v1h-2zM55 15h1v1h-1zM58 15h2v1h-2zM0 16h3v1h-3zM4 16h1v1h-1zM6 16h1v1h-1zM9 16h2v1h-2zM14 16h1v1h-1zM16 16h3v1h-3zM25 16h1v1h-1zM27 16h5v1h-5zM33 16h1v1h-1zM35 16h1v1h-1zM37 16h1v1h-1zM39 16h2v1h-2zM42 16h2v1h-2zM46 16h2v1h-2zM50 16h5v1h-5zM56 16h1v1h-1zM58 16h2v1h-2zM0 17h2v1h-2zM3 17h1v1h-1zM6 17h1v1h-1zM10 17h1v1h-1zM12 17h1v1h-1zM16 17h1v1h-1zM19 17h3v1h-3zM25 17h2v1h-2zM28 17h1v1h-1zM33 17h1v1h-1zM36 17h1v1h-1zM38 17h1v1h-1zM40 17h1v1h-1zM42 17h3v1h-3zM47 17h1v1h-1zM50 17h4v1h-4zM57 17h1v1h-1zM59 17h2v1h-2zM1 18h2v1h-2zM5 18h2v1h-2zM9 18h1v1h-1zM13 18h4v1h-4zM19 18h2v1h-2zM22 18h1v1h-1zM25 18h1v1h-1zM30 18h2v1h-2zM33 18h2v1h-2zM39 18h3v1h-3zM43 18h1v1h-1zM46 18h1v1h-1zM49 18h2v1h-2zM52 18h2v1h-2zM55 18h4v1h-4zM60 18h1v1h-1zM0 19h2v1h-2zM3 19h2v1h-2zM7 19h1v1h-1zM9 19h1v1h-1zM11 19h1v1h-1zM15 19h1v1h-1zM19 19h1v1h-1zM21 19h1v1h-1zM27 19h3v1h-3zM36 19h1v1h-1zM39 19h1v1h-1zM41 19h2v1h-2zM47 19h1v1h-1zM49 19h1v1h-1zM51 19h1v1h-1zM58 19h1v1h-1zM2 20h1v1h-1zM4 20h3v1h-3zM9 20h1v1h-1zM14 20h2v1h-2zM17 20h3v1h-3zM23 20h1v1h-1zM25 20h4v1h-4zM30 20h2v1h-2zM33 20h1v1h-1zM35 20h5v1h-5zM41 20h4v1h-4zM46 20h3v1h-3zM55 20h1v1h-1zM57 20h1v1h-1zM59 20h1v1h-1zM2 21h3v1h-3zM8 21h3v1h-3zM12 21h2v1h-2zM17 21h1v1h-1zM20 21h1v1h-1zM23 21h3v1h-3zM28 21h1v1h-1zM32 21h1v1h-1zM34 21h1v1h-1zM38 21h1v1h-1zM42 21h1v1h-1zM45 21h1v1h-1zM47 21h5v1h-5zM53 21h1v1h-1zM56 21h1v1h-1zM58 21h1v1h-1zM60 21h1v1h-1zM0 22h3v1h-3zM4 22h2v1h-2zM7 22h2v1h-2zM14 22h1v1h-1zM20 22h3v1h-3zM25 22h2v1h-2zM29 22h2v1h-2zM32 22h3v1h-3zM36 22h2v1h-2zM39 22h1v1h-1zM41 22h1v1h-1zM45 22h3v1h-3zM51 22h2v1h-2zM55 22h1v1h-1zM57 22h2v1h-2zM1 23h1v1h-1zM3 23h2v1h-2zM7 23h1v1h-1zM9 23h2v1h-2zM13 23h1v1h-1zM15 23h3v1h-3zM19 23h1v1h-1zM21 23h1v1h-1zM23 23h2v1h-2zM26 23h1v1h-1zM28 23h1v1h-1zM34 23h2v1h-2zM37 23h2v1h-2zM41 23h1v1h-1zM43 23h1v1h-1zM47 23h1v1h-1zM49 23h2v1h-2zM53 23h1v1h-1zM55 23h1v1h-1zM57 23h4v1h-4zM0 24h1v1h-1zM2 24h2v1h-2zM9 24h2v1h-2zM13 24h2v1h-2zM16 24h6v1h-6zM23 24h17v1h-17zM41 24h1v1h-1zM43 24h4v1h-4zM49 24h4v1h-4zM55 24h4v1h-4zM60 24h1v1h-1zM0 25h1v1h-1zM5 25h1v1h-1zM11 25h3v1h-3zM17 25h2v1h-2zM20 25h1v1h-1zM23 25h2v1h-2zM36 25h3v1h-3zM40 25h2v1h-2zM43 25h1v1h-1zM47 25h1v1h-1zM49 25h2v1h-2zM53 25h1v1h-1zM55 25h1v1h-1zM59 25h1v1h-1zM0 26h2v1h-2zM3 26h2v1h-2zM6 26h7v1h-7zM14 26h5v1h-5zM20 26h1v1h-1zM22 26h3v1h-3zM26 26h9v1h-9zM36 26h1v1h-1zM38 26h1v1h-1zM41 26h2v1h-2zM44 26h1v1h-1zM46 26h6v1h-6zM53 26h1v1h-1zM56 26h2v1h-2zM60 26h1v1h-1zM0 27h2v1h-2zM5 27h1v1h-1zM7 27h7v1h-7zM15 27h1v1h-1zM19 27h1v1h-1zM22 27h1v1h-1zM24 27h1v1h-1zM26 27h1v1h-1zM34 27h1v1h-1zM36 27h2v1h-2zM39 27h4v1h-4zM49 27h2v1h-2zM52 27h6v1h-6zM1 28h3v1h-3zM9 28h4v1h-4zM14 28h3v1h-3zM18 28h1v1h-1zM20 28h2v1h-2zM24 28h1v1h-1zM26 28h1v1h-1zM28 28h5v1h-5zM34 28h1v1h-1zM36 28h1v1h-1zM40 28h3v1h-3zM46 28h3v1h-3zM50 28h1v1h-1zM55 28h2v1h-2zM59 28h1v1h-1zM0 29h4v1h-4zM5 29h2v1h-2zM9 29h1v1h-1zM11 29h1v1h-1zM13 29h1v1h-1zM17 29h1v1h-1zM22 29h3v1h-3zM26 29h1v1h-1zM28 29h1v1h-1zM32 29h1v1h-1zM34 29h1v1h-1zM36 29h3v1h-3zM40 29h1v1h-1zM42 29h1v1h-1zM45 29h1v1h-1zM47 29h4v1h-4zM53 29h1v1h-1zM56 29h3v1h-3zM60 29h1v1h-1zM0 30h1v1h-1zM2 30h1v1h-1zM4 30h1v1h-1zM6 30h1v1h-1zM8 30h1v1h-1zM10 30h1v1h-1zM12 30h1v1h-1zM14 30h1v1h-1zM16 30h1v1h-1zM18 30h1v1h-1zM20 30h1v1h-1zM22 30h1v1h-1zM24 30h1v1h-1zM26 30h1v1h-1zM28 30h1v1h-1zM30 30h1v1h-1zM32 30h1v1h-1zM34 30h1v1h-1zM36 30h1v1h-1zM38 30h1v1h-1zM40 30h1v1h-1zM42 30h1v1h-1zM44 30h1v1h-1zM46 30h1v1h-1zM48 30h1v1h-1zM50 30h1v1h-1zM52 30h1v1h-1zM54 30h1v1h-1zM56 30h1v1h-1zM58 30h1v1h-1zM60 30h1v1h-1zM0 31h1v1h-1zM2 31h1v1h-1zM4 31h3v1h-3zM9 31h1v1h-1zM11 31h1v1h-1zM13 31h1v1h-1zM15 31h1v1h-1zM18 31h2v1h-2zM21 31h2v1h-2zM24 31h1v1h-1zM26 31h1v1h-1zM28 31h1v1h-1zM32 31h1v1h-1zM34 31h1v1h-1zM36 31h2v1h-2zM40 31h2v1h-2zM43 31h1v1h-1zM47 31h1v1h-1zM49 31h1v1h-1zM52 31h3v1h-3zM56 31h2v1h-2zM60 31h1v1h-1zM0 32h1v1h-1zM3 32h3v1h-3zM7 32h1v1h-1zM12 32h1v1h-1zM14 32h4v1h-4zM20 32h1v1h-1zM22 32h1v1h-1zM24 32h1v1h-1zM26 32h1v1h-1zM28 32h5v1h-5zM34 32h1v1h-1zM36 32h1v1h-1zM40 32h1v1h-1zM42 32h2v1h-2zM45 32h9v1h-9zM58 32h2v1h-2zM0 33h3v1h-3zM5 33h2v1h-2zM9 33h2v1h-2zM12 33h1v1h-1zM15 33h2v1h-2zM24 33h1v1h-1zM26 33h1v1h-1zM34 33h1v1h-1zM36 33h1v1h-1zM39 33h2v1h-2zM43 33h3v1h-3zM47 33h1v1h-1zM49 33h3v1h-3zM53 33h2v1h-2zM56 33h1v1h-1zM58 33h1v1h-1zM1 34h1v1h-1zM4 34h1v1h-1zM7 34h1v1h-1zM9 34h2v1h-2zM14 34h1v1h-1zM16 34h1v1h-1zM18 34h1v1h-1zM20 34h1v1h-1zM24 34h1v1h-1zM26 34h9v1h-9zM36 34h2v1h-2zM39 34h2v1h-2zM42 34h1v1h-1zM46 34h2v1h-2zM53 34h1v1h-1zM56 34h1v1h-1zM58 34h1v1h-1zM60 34h1v1h-1zM2 35h2v1h-2zM8 35h1v1h-1zM12 35h2v1h-2zM16 35h1v1h-1zM20 35h5v1h-5zM36 35h2v1h-2zM39 35h1v1h-1zM41 35h2v1h-2zM49 35h1v1h-1zM51 35h3v1h-3zM55 35h1v1h-1zM58 35h1v1h-1zM0 36h2v1h-2zM4 36h1v1h-1zM6 36h2v1h-2zM9 36h1v1h-1zM12 36h4v1h-4zM18 36h2v1h-2zM21 36h1v1h-1zM24 36h15v1h-15zM41 36h3v1h-3zM46 36h1v1h-1zM49 36h4v1h-4zM55 36h2v1h-2zM59 36h1v1h-1zM0 37h1v1h-1zM3 37h5v1h-5zM9 37h1v1h-1zM11 37h1v1h-1zM15 37h1v1h-1zM22 37h1v1h-1zM25 37h1v1h-1zM31 37h1v1h-1zM33 37h1v1h-1zM35 37h1v1h-1zM38 37h3v1h-3zM44 37h2v1h-2zM47 37h2v1h-2zM50 37h3v1h-3zM58 37h3v1h-3zM1 38h1v1h-1zM3 38h1v1h-1zM5 38h1v1h-1zM7 38h6v1h-6zM14 38h2v1h-2zM17 38h1v1h-1zM20 38h3v1h-3zM24 38h3v1h-3zM30 38h1v1h-1zM35 38h2v1h-2zM40 38h1v1h-1zM42 38h5v1h-5zM48 38h2v1h-2zM52 38h2v1h-2zM57 38h2v1h-2zM60 38h1v1h-1zM1 39h2v1h-2zM6 39h2v1h-2zM9 39h1v1h-1zM15 39h2v1h-2zM18 39h3v1h-3zM22 39h1v1h-1zM27 39h1v1h-1zM31 39h1v1h-1zM33 39h1v1h-1zM35 39h2v1h-2zM38 39h2v1h-2zM42 39h4v1h-4zM48 39h1v1h-1zM52 39h1v1h-1zM56 39h1v1h-1zM58 39h1v1h-1zM1 40h2v1h-2zM4 40h1v1h-1zM8 40h3v1h-3zM12 40h1v1h-1zM14 40h1v1h-1zM17 40h1v1h-1zM19 40h3v1h-3zM24 40h1v1h-1zM26 40h1v1h-1zM28 40h3v1h-3zM32 40h1v1h-1zM37 40h1v1h-1zM41 40h1v1h-1zM44 40h1v1h-1zM46 40h1v1h-1zM49 40h2v1h-2zM52 40h2v1h-2zM58 40h1v1h-1zM0 41h2v1h-2zM3 41h1v1h-1zM6 41h2v1h-2zM9 41h2v1h-2zM13 41h1v1h-1zM15 41h1v1h-1zM17 41h2v1h-2zM21 41h2v1h-2zM25 41h1v1h-1zM36 41h2v1h-2zM41 41h1v1h-1zM44 41h2v1h-2zM48 41h2v1h-2zM55 41h2v1h-2zM58 41h1v1h-1zM60 41h1v1h-1zM3 42h3v1h-3zM7 42h3v1h-3zM12 42h6v1h-6zM19 42h2v1h-2zM22 42h1v1h-1zM24 42h1v1h-1zM26 42h2v1h-2zM30 42h1v1h-1zM32 42h4v1h-4zM37 42h2v1h-2zM40 42h1v1h-1zM43 42h7v1h-7zM52 42h2v1h-2zM55 42h1v1h-1zM57 42h1v1h-1zM59 42h2v1h-2zM1 43h1v1h-1zM4 43h1v1h-1zM11 43h1v1h-1zM13 43h1v1h-1zM16 43h1v1h-1zM19 43h1v1h-1zM24 43h1v1h-1zM27 43h3v1h-3zM33 43h1v1h-1zM35 43h1v1h-1zM37 43h1v1h-1zM39 43h3v1h-3zM43 43h1v1h-1zM45 43h1v1h-1zM48 43h1v1h-1zM51 43h1v1h-1zM53 43h1v1h-1zM55 43h1v1h-1zM57 43h2v1h-2zM1 44h4v1h-4zM6 44h1v1h-1zM8 44h1v1h-1zM12 44h4v1h-4zM17 44h2v1h-2zM20 44h4v1h-4zM25 44h1v1h-1zM30 44h1v1h-1zM35 44h1v1h-1zM37 44h1v1h-1zM40 44h1v1h-1zM42 44h1v1h-1zM46 44h2v1h-2zM52 44h4v1h-4zM59 44h1v1h-1zM0 45h2v1h-2zM3 45h2v1h-2zM9 45h3v1h-3zM15 45h2v1h-2zM18 45h2v1h-2zM21 45h1v1h-1zM25 45h1v1h-1zM33 45h1v1h-1zM36 45h2v1h-2zM39 45h1v1h-1zM48 45h1v1h-1zM50 45h1v1h-1zM57 45h2v1h-2zM0 46h1v1h-1zM2 46h1v1h-1zM4 46h1v1h-1zM6 46h1v1h-1zM8 46h1v1h-1zM10 46h1v1h-1zM12 46h1v1h-1zM14 46h1v1h-1zM16 46h1v1h-1zM18 46h1v1h-1zM20 46h1v1h-1zM22 46h1v1h-1zM24 46h1v1h-1zM26 46h1v1h-1zM28 46h1v1h-1zM30 46h1v1h-1zM32 46h1v1h-1zM34 46h1v1h-1zM36 46h1v1h-1zM38 46h1v1h-1zM40 46h1v1h-1zM42 46h1v1h-1zM44 46h1v1h-1zM46 46h1v1h-1zM48 46h1v1h-1zM50 46h1v1h-1zM52 46h1v1h-1zM54 46h1v1h-1zM56 46h1v1h-1zM58 46h1v1h-1zM60 46h1v1h-1zM3 47h2v1h-2zM6 47h1v1h-1zM8 47h2v1h-2zM11 47h2v1h-2zM15 47h2v1h-2zM19 47h1v1h-1zM21 47h3v1h-3zM25 47h2v1h-2zM28 47h2v1h-2zM35 47h3v1h-3zM40 47h3v1h-3zM47 47h3v1h-3zM53 47h1v1h-1zM55 47h1v1h-1zM57 47h2v1h-2zM60 47h1v1h-1zM3 48h2v1h-2zM6 48h4v1h-4zM11 48h2v1h-2zM14 48h1v1h-1zM16 48h1v1h-1zM21 48h1v1h-1zM23 48h2v1h-2zM29 48h2v1h-2zM34 48h1v1h-1zM37 48h1v1h-1zM39 48h2v1h-2zM43 48h1v1h-1zM45 48h4v1h-4zM50 48h1v1h-1zM52 48h3v1h-3zM58 48h1v1h-1zM0 49h2v1h-2zM3 49h5v1h-5zM11 49h2v1h-2zM17 49h1v1h-1zM20 49h1v1h-1zM24 49h2v1h-2zM28 49h1v1h-1zM33 49h1v1h-1zM36 49h3v1h-3zM42 49h1v1h-1zM44 49h1v1h-1zM47 49h1v1h-1zM49 49h2v1h-2zM53 49h1v1h-1zM57 49h1v1h-1zM59 49h2v1h-2zM6 50h1v1h-1zM9 50h2v1h-2zM13 50h5v1h-5zM19 50h1v1h-1zM21 50h2v1h-2zM24 50h1v1h-1zM27 50h5v1h-5zM34 50h1v1h-1zM38 50h1v1h-1zM40 50h1v1h-1zM44 50h3v1h-3zM50 50h1v1h-1zM53 50h4v1h-4zM59 50h1v1h-1zM0 51h2v1h-2zM3 51h3v1h-3zM7 51h2v1h-2zM10 51h2v1h-2zM13 51h1v1h-1zM15 51h1v1h-1zM20 51h2v1h-2zM23 51h4v1h-4zM29 51h1v1h-1zM32 51h1v1h-1zM35 51h2v1h-2zM39 51h1v1h-1zM44 51h1v1h-1zM47 51h1v1h-1zM49 51h1v1h-1zM51 51h3v1h-3zM57 51h4v1h-4zM0 52h2v1h-2zM4 52h1v1h-1zM7 52h1v1h-1zM9 52h3v1h-3zM14 52h1v1h-1zM16 52h6v1h-6zM23 52h3v1h-3zM28 52h3v1h-3zM32 52h1v1h-1zM34 52h1v1h-1zM37 52h2v1h-2zM42 52h1v1h-1zM44 52h3v1h-3zM48 52h2v1h-2zM51 52h3v1h-3zM55 52h4v1h-4zM60 52h1v1h-1zM0 53h1v1h-1zM2 53h1v1h-1zM4 53h1v1h-1zM7 53h1v1h-1zM9 53h1v1h-1zM12 53h2v1h-2zM15 53h2v1h-2zM18 53h2v1h-2zM23 53h1v1h-1zM25 53h1v1h-1zM28 53h2v1h-2zM31 53h2v1h-2zM34 53h2v1h-2zM37 53h1v1h-1zM40 53h3v1h-3zM51 53h7v1h-7zM0 54h2v1h-2zM3 54h2v1h-2zM6 54h3v1h-3zM10 54h2v1h-2zM13 54h2v1h-2zM16 54h1v1h-1zM18 54h1v1h-1zM21 54h4v1h-4zM30 54h6v1h-6zM37 54h1v1h-1zM39 54h3v1h-3zM46 54h10v1h-10zM58 54h2v1h-2zM0 55h1v1h-1zM3 55h2v1h-2zM6 55h3v1h-3zM11 55h2v1h-2zM15 55h1v1h-1zM20 55h2v1h-2zM24 55h1v1h-1zM28 55h1v1h-1zM32 55h2v1h-2zM35 55h2v1h-2zM38 55h1v1h-1zM40 55h1v1h-1zM43 55h1v1h-1zM45 55h1v1h-1zM47 55h3v1h-3zM51 55h6v1h-6zM58 55h1v1h-1zM60 55h1v1h-1zM1 56h4v1h-4zM6 56h1v1h-1zM8 56h1v1h-1zM10 56h1v1h-1zM14 56h3v1h-3zM19 56h2v1h-2zM23 56h2v1h-2zM27 56h1v1h-1zM29 56h4v1h-4zM35 56h5v1h-5zM41 56h2v1h-2zM46 56h1v1h-1zM48 56h2v1h-2zM51 56h1v1h-1zM53 56h2v1h-2zM57 56h2v1h-2zM60 56h1v1h-1zM0 57h1v1h-1zM4 57h1v1h-1zM6 57h3v1h-3zM10 57h3v1h-3zM16 57h2v1h-2zM19 57h4v1h-4zM24 57h2v1h-2zM27 57h1v1h-1zM29 57h1v1h-1zM31 57h1v1h-1zM33 57h4v1h-4zM39 57h1v1h-1zM42 57h3v1h-3zM50 57h5v1h-5zM59 57h1v1h-1zM0 58h1v1h-1zM2 58h2v1h-2zM5 58h2v1h-2zM9 58h1v1h-1zM12 58h3v1h-3zM16 58h3v1h-3zM20 58h3v1h-3zM26 58h1v1h-1zM29 58h3v1h-3zM33 58h1v1h-1zM35 58h1v1h-1zM39 58h1v1h-1zM43 58h4v1h-4zM48 58h4v1h-4zM53 58h5v1h-5zM60 58h1v1h-1zM0 59h1v1h-1zM2 59h4v1h-4zM8 59h1v1h-1zM12 59h1v1h-1zM15 59h1v1h-1zM18 59h1v1h-1zM20 59h1v1h-1zM23 59h4v1h-4zM34 59h1v1h-1zM38 59h1v1h-1zM40 59h4v1h-4zM49 59h1v1h-1zM54 59h1v1h-1zM57 59h1v1h-1zM59 59h2v1h-2zM4 60h2v1h-2zM7 60h1v1h-1zM9 60h1v1h-1zM11 60h4v1h-4zM16 60h1v1h-1zM18 60h2v1h-2zM22 60h1v1h-1zM26 60h1v1h-1zM28 60h1v1h-1zM30 60h1v1h-1zM32 60h4v1h-4zM37 60h3v1h-3zM41 60h6v1h-6zM48 60h1v1h-1zM50 60h4v1h-4zM55 60h2v1h-2zM60 60h1v1h-1z"/></svg>
+            </div>
+
+            <div class="stub-foot">
+              <span class="stub-code mono" contenteditable="true">SW-7K4M</span>
+              <span class="stub-meta mono">Aztec ISO 24778</span>
             </div>
           </div>
         </div>
       </section>
 
-      <div class="fold-guide">
-        <span class="fold-rule"></span>
-        <span>Optional Fold Line &bull; Journey Information</span>
-        <span class="fold-rule"></span>
-      </div>
+      <div class="fold-line mono">Fold line &middot; Schedule &amp; arrival notes</div>
 
-      <section class="journey-panel ticket-paper">
-        <div class="journey-inset"></div>
-        <p class="journey-kicker">Guest Itinerary &amp; Notes</p>
-        <h2 class="journey-title font-display">Journey Information</h2>
-
-        <div class="journey-grid">
-          <div class="journey-col">
-            <h3>Venue</h3>
-            <p class="font-serif-editorial" contenteditable="true">
-              Main Station Hall<br/>
-              Stationsplein 1, Example City<br/>
-              1000 AA
-            </p>
-          </div>
-          <div class="journey-col">
-            <h3>Dress Code</h3>
-            <p class="font-serif-editorial" contenteditable="true">
-              Festive smart casual<br/>
-              Comfortable shoes for courtyard
-            </p>
-          </div>
-          <div class="journey-col">
-            <h3>Arrival</h3>
-            <p class="font-serif-editorial" contenteditable="true">
-              Present this pass on your phone or printed on paper at the entrance.
-            </p>
-          </div>
+      <section class="timetable" aria-label="Schedule and arrival notes">
+        <div class="tt-head">
+          <h2 class="tt-title serif">Timetable &amp; Arrival</h2>
+          <span class="tt-sub mono">12 SEP 2026</span>
         </div>
 
-        <p class="journey-note font-serif-editorial" contenteditable="true">
-          Save a screenshot or keep your confirmation email for offline check-in.
-        </p>
+        <div class="tt-body">
+          <table class="tt-table">
+            <tbody>
+              <tr>
+                <td class="tt-time mono" contenteditable="true">13:30</td>
+                <td class="tt-event" contenteditable="true">Doors open &amp; pass check</td>
+                <td class="tt-place" contenteditable="true">Main Entrance</td>
+              </tr>
+              <tr>
+                <td class="tt-time mono" contenteditable="true">14:00</td>
+                <td class="tt-event" contenteditable="true">Ceremony</td>
+                <td class="tt-place" contenteditable="true">Hall A</td>
+              </tr>
+              <tr>
+                <td class="tt-time mono" contenteditable="true">15:30</td>
+                <td class="tt-event" contenteditable="true">Long lunch &amp; drinks</td>
+                <td class="tt-place" contenteditable="true">Garden Pavilion</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="tt-notes">
+            <div>
+              <span class="field-label">Venue Address</span>
+              <p class="serif" contenteditable="true">Main Station Hall, Stationsplein 1, 1000 AA Example City</p>
+            </div>
+            <div>
+              <span class="field-label">Check-In</span>
+              <p contenteditable="true">Show this pass on your phone screen or printed on paper. One personal pass per guest.</p>
+            </div>
+          </div>
+        </div>
       </section>
     </div>
   </main>
