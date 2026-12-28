@@ -15,7 +15,7 @@ Use one term for each concept across code, APIs, and documentation:
 | `planner` | The `soiree` server and organiser web interface (`plan.example.test`). |
 | `public invite service` | The stateless `soiree-public-invite` frontend (`party.example.test`). |
 | `check-in service` | The mobile scanner web interface and scoped check-in API (`check-in.example.test`). |
-| `pass` | An entry credential issued for an attending household or guest. |
+| `pass` | An individual entry credential issued for one attending guest. |
 | `pass token` | The Ed25519-signed ASCII string encoded inside a pass. |
 | `Aztec code` | The ISO/IEC 24778 2D barcode that carries one pass token. |
 | `door device` | A smartphone or tablet paired to scan passes at the entrance. |
@@ -25,7 +25,7 @@ Use one term for each concept across code, APIs, and documentation:
 
 ### Goals
 
-- Issue a verifiable pass as soon as a household confirms attendance.
+- Issue one verifiable pass for each attending guest when a household confirms attendance.
 - Support screenshots, saved email images, and paper printouts at the venue entrance.
 - Verify pass authenticity and event date windows locally on the door device.
 - Detect duplicate scans and superseded passes online in PostgreSQL.
@@ -137,6 +137,7 @@ SW1.<base64url(payload_json)>.<base64url(ed25519_signature)>
 
 ### Payload claims
 
+Issue one pass per attending guest so each scan maps cleanly to one person.
 Keep the JSON payload compact so the Aztec symbol stays low-density and fast to scan:
 
 ```json
@@ -145,8 +146,7 @@ Keep the JSON payload compact so the Aztec symbol stays low-density and fast to 
   "kid": "k1",
   "pid": "0194b1e8-4f21-7a80-b123-456789abcdef",
   "ver": 1,
-  "lbl": "De Vries",
-  "cnt": 2,
+  "name": "Anna de Vries",
   "seg": ["ceremony", "lunch"],
   "nbf": 1782000000,
   "exp": 1782129600
@@ -159,9 +159,8 @@ Keep the JSON payload compact so the Aztec symbol stays low-density and fast to 
 | `kid` | string | Active Ed25519 signing key identifier. |
 | `pid` | string | Unique pass UUID stored in `invite_passes.id`. |
 | `ver` | integer | Monotonic pass version; increments on RSVP edit or reissue. |
-| `lbl` | string | Short display label for offline confirmation at the entrance. |
-| `cnt` | integer | Number of attending seats covered by this pass. |
-| `seg` | array | Invited event segments for this pass. |
+| `name` | string | Attending guest display name for offline entrance confirmation. |
+| `seg` | array | Invited event segments for this guest. |
 | `nbf` | integer | Unix timestamp when the pass becomes valid. |
 | `exp` | integer | Unix timestamp when the pass expires. |
 
@@ -190,16 +189,15 @@ Venue helpers use short-lived door sessions instead of planner accounts.
 
 ### `invite_passes`
 
-Stores current pass state for each attending household (or guest, per open decision):
+Stores current pass state for each individual attending guest (one pass per person):
 
 - `id uuid PRIMARY KEY DEFAULT gen_random_uuid()`
 - `household_id uuid NOT NULL REFERENCES invite_households(id) ON DELETE CASCADE`
-- `guest_id uuid REFERENCES invite_guests(id) ON DELETE CASCADE` (nullable when using household passes)
+- `guest_id uuid NOT NULL UNIQUE REFERENCES invite_guests(id) ON DELETE CASCADE`
 - `pass_version integer NOT NULL DEFAULT 1 CHECK (pass_version >= 1)`
 - `short_code text NOT NULL UNIQUE`
-- `admitted_seats integer NOT NULL DEFAULT 0 CHECK (admitted_seats >= 0)`
-- `first_checked_in_at timestamptz`
-- `last_checked_in_at timestamptz`
+- `checked_in_at timestamptz`
+- `reentry_count integer NOT NULL DEFAULT 0 CHECK (reentry_count >= 0)`
 - `revoked_at timestamptz`
 - `created_at timestamptz NOT NULL DEFAULT now()`
 - `updated_at timestamptz NOT NULL DEFAULT now()`
@@ -214,7 +212,6 @@ Append-only audit trail for entrance actions and idempotent offline sync:
 - `actor_user_id uuid REFERENCES users(id) ON DELETE SET NULL`
 - `client_scan_id uuid UNIQUE` (prevents duplicate writes when an offline queue replays)
 - `action text NOT NULL CHECK (action IN ('admit', 'reentry', 'undo', 'reject_stale', 'reject_revoked'))`
-- `seat_delta integer NOT NULL DEFAULT 0`
 - `note text NOT NULL DEFAULT ''`
 - `created_at timestamptz NOT NULL DEFAULT now()`
 
@@ -231,20 +228,21 @@ Follow existing Soiree credential hygiene by storing only salted or SHA-256 hash
 
 Extend existing household RSVP responses when `SOIREE_PASS_SIGNING_KEY` and `event_date` are configured:
 
-- `POST /internal/v1/rsvp` returns a `passes` array for confirmed attending replies.
-- `POST /internal/v1/session/me` returns current signed passes for the authenticated household.
-- `PUT /internal/v1/session/rsvp` updates attendance, increments `pass_version`, and returns fresh signed passes.
-- If a household changes every guest to `declined`, `soiree` sets `revoked_at` and returns an empty `passes` array.
+- `POST /internal/v1/rsvp` returns one pass entry in `passes` for each attending guest in the household.
+- `POST /internal/v1/session/me` returns all active signed passes for the authenticated household.
+- `PUT /internal/v1/session/rsvp` issues passes for newly attending guests, increments `pass_version` on edits, and returns active passes.
+- When a guest changes from `attending` to `declined`, `soiree` sets `revoked_at` on that guest pass.
 
 Each item in `passes` contains:
 
 ```json
 {
   "passId": "0194b1e8-4f21-7a80-b123-456789abcdef",
+  "guestId": "0194b1e8-4f21-7a80-b123-000000000001",
   "passVersion": 1,
   "shortCode": "SW-7K4M",
-  "label": "De Vries",
-  "seatCount": 2,
+  "guestName": "Anna de Vries",
+  "segments": ["ceremony", "lunch"],
   "token": "SW1.<payload>.<signature>"
 }
 ```
@@ -253,8 +251,8 @@ Each item in `passes` contains:
 
 Guarded by standard planner session authentication and `RequireWrite` on mutations:
 
-- `GET /api/v1/checkin/summary` returns expected seats, admitted seats, and active door sessions.
-- `GET /api/v1/checkin/passes` lists pass statuses and recent arrival timestamps.
+- `GET /api/v1/checkin/summary` returns expected attending guests, admitted guests, and active door sessions.
+- `GET /api/v1/checkin/passes` lists individual guest pass statuses and arrival timestamps.
 - `POST /api/v1/checkin/door-tokens` creates a one-time pairing link valid for a bounded duration (default 24 hours).
 - `GET /api/v1/checkin/door-sessions` lists active and revoked door devices.
 - `DELETE /api/v1/checkin/door-sessions/{id}` revokes one door device immediately.
@@ -268,8 +266,8 @@ All routes except `/checkin/v1/pair` require a valid door session cookie (`soire
 
 - `POST /checkin/v1/pair` exchanges a one-time pairing token for an `HttpOnly`, `SameSite=Strict`, `Secure` door session cookie.
 - `GET /checkin/v1/bootstrap` returns the Ed25519 public key set, event title, validity window, and device label.
-- `POST /checkin/v1/scan` accepts `{ token, clientScanId, seats, override }` and verifies signature, version, revocation, and prior entry atomically.
-- `GET /checkin/v1/search?q=` searches attending households and fallback short codes for manual check-in.
+- `POST /checkin/v1/scan` accepts `{ token, clientScanId, override }` and verifies signature, version, revocation, and prior entry atomically.
+- `GET /checkin/v1/search?q=` searches attending guests, households, and fallback short codes for manual check-in.
 - `POST /checkin/v1/manual` admits a guest by pass ID without a camera scan.
 - `POST /checkin/v1/undo` reverses an accidental check-in and records an `undo` event.
 - `GET /checkin/v1/events` streams live arrival updates to keep multiple door devices synchronized.
@@ -282,10 +280,24 @@ All routes except `/checkin/v1/pair` require a valid door session cookie (`soire
   - `rxing` with granular `encoders` and `aztec` features (also provides a decoder for round-trip unit tests).
   - `barcodes` (`no_std`, zero dependencies, `barcodes::twod::aztec`, SVG and optional PNG).
   - `bwipp-rs` (`#![forbid(unsafe_code)]`, SVG and PNG output).
-- Render an inline SVG Aztec code and fallback short code on the RSVP confirmation screen.
-- Render the same pass view inside the OTP-authenticated RSVP edit view so guests can recover lost emails.
-- Attach a Base64 PNG Aztec image to Resend confirmation and update emails using `content_id` and `<img src="cid:event-pass">`.
+- Render one pass card per attending guest on the RSVP confirmation screen using inline SVG Aztec codes.
+- Render the same per-guest passes inside the OTP-authenticated RSVP edit view so guests recover lost emails easily.
+- Attach one Base64 PNG per attending guest to Resend confirmation and update emails.
+  Use a unique `content_id` per guest (for example `event-pass-<passId>`) and reference it with `<img src="cid:event-pass-<passId>">`.
 - Include clear plain-text instructions telling guests to save a screenshot or keep the email offline.
+
+### Visual style: classic first-class rail ticket
+
+Design every email pass and web pass card as a luxury first-class European rail ticket:
+
+- Use a warm cream ticket background, deep navy or charcoal ink, fine hairline borders, and subtle brass accents.
+- Split each ticket visually with a perforated stub divider separating the main coupon from the boarding stub.
+- Main coupon fields: event title, first-class or edition banner, passenger (guest) name, date, venue, and invited segments.
+- Boarding stub fields: centered high-contrast Aztec code on a clean white pad, with the fallback ticket code printed underneath.
+- Stack one full rail ticket per attending person inside multi-guest household confirmation emails.
+- Build the email layout with table-based inline CSS and system serif/monospace font stacks.
+  Avoid remote webfonts and remote images so Gmail, Apple Mail, and Outlook render tickets cleanly offline.
+- Include a `@media print` stylesheet on the web receipt view so guests can print crisp physical tickets.
 
 ## Door scanner client (`check-in.example.test`)
 
@@ -309,9 +321,9 @@ All routes except `/checkin/v1/pair` require a valid door session cookie (`soire
 Display full-screen color-coded status cards with audio or haptic feedback:
 
 - **Green (Admitted):** valid signature, current version, first entry.
-  Shows display label, seat count, segments, dietary summary from server, and an Undo button.
+  Shows guest name, household label, segments, dietary summary from server, and an Undo button.
 - **Amber (Warning):** valid signature, but requires door-staff confirmation.
-  Covers already-admitted passes (showing prior check-in time and device), superseded pass versions, partial household arrivals, and offline mode.
+  Covers already-admitted passes (showing prior check-in time and device), superseded pass versions, and offline mode.
 - **Red (Rejected):** invalid signature, unknown key ID, outside `nbf`/`exp` window, or revoked pass.
 
 ### Offline fallback behavior
@@ -354,13 +366,12 @@ Keep strict security headers on every host and scope camera or WASM allowances o
 
 ## Open decisions before implementation
 
-Resolve these three choices before writing code:
+Pass granularity is decided: issue one Aztec pass per attending guest, styled as a classic first-class rail ticket.
 
-1. **Pass granularity:** Pick one pass per household or one pass per attending guest.
-   Household passes simplify emails and allow partial arrival counts.
-   Guest passes enforce a strict single-scan boolean per person.
-2. **Check-in hosting topology:** Option A (scoped host/path inside `soiree`) versus Option B (separate stateless Rust edge pod).
-3. **Browser decoder CSP trade-off:** self-hosted `zxing-wasm` (`'wasm-unsafe-eval'` on check-in host only) versus pure-JS `@zxing/browser` under plain `script-src 'self'`.
+Resolve these two remaining choices before writing code:
+
+1. **Check-in hosting topology:** Option A (scoped host/path inside `soiree`) versus Option B (separate stateless Rust edge pod).
+2. **Browser decoder CSP trade-off:** self-hosted `zxing-wasm` (`'wasm-unsafe-eval'` on check-in host only) versus pure-JS `@zxing/browser` under plain `script-src 'self'`.
 
 ## Phased implementation roadmap
 
