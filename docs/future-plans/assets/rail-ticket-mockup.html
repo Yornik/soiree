@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Soiree First-Class Rail Pass - Visual Mockup</title>
+  <style>
+    :root {
+      --card-stock: #FAF8F3;
+      --navy: #1B2A4A;
+      --gold: #B08D57;
+      --gold-light: #D4C3A1;
+      --crimson: #7A263A;
+      --paper-bg: #E8E4DC;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: var(--paper-bg);
+      color: var(--navy);
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      margin: 0;
+      padding: 0 0 48px 0;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .font-display {
+      font-family: 'Cinzel', 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
+    }
+
+    .font-serif-editorial {
+      font-family: 'Cormorant Garamond', 'Baskerville', 'Palatino Linotype', Georgia, serif;
+    }
+
+    .font-mono-ticket {
+      font-family: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+    }
+
+    /* Top utility toolbar (screen only) */
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(27, 42, 74, 0.96);
+      color: var(--card-stock);
+      border-bottom: 1px solid rgba(176, 141, 87, 0.4);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+    }
+
+    .toolbar-inner {
+      max-width: 1024px;
+      margin: 0 auto;
+      padding: 12px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .toolbar-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .toolbar-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 9999px;
+      background: var(--gold);
+      flex-shrink: 0;
+    }
+
+    .toolbar-title {
+      margin: 0;
+      font-size: 12px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--card-stock);
+    }
+
+    .toolbar-sub {
+      margin: 2px 0 0 0;
+      font-size: 11px;
+      color: rgba(212, 195, 161, 0.9);
+    }
+
+    .print-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 20px;
+      border: 0;
+      border-radius: 2px;
+      background: var(--gold);
+      color: var(--card-stock);
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    .print-btn:hover {
+      background: #9E7C48;
+    }
+
+    .page-wrap {
+      padding: 36px 20px;
+    }
+
+    /* A4 sheet preview */
+    .a4-sheet {
+      width: 100%;
+      max-width: 210mm;
+      min-height: 270mm;
+      margin: 0 auto;
+      background: #FFFFFF;
+      box-shadow: 0 20px 50px rgba(27, 42, 74, 0.12), 0 4px 12px rgba(0, 0, 0, 0.05);
+      padding: 16mm 10mm;
+      position: relative;
+    }
+
+    .sheet-caption {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 9px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: rgba(27, 42, 74, 0.45);
+      margin-bottom: 32px;
+      padding: 0 4px;
+    }
+
+    /* Subtle paper grain using pure CSS radial gradients */
+    .ticket-paper {
+      background-color: var(--card-stock);
+      background-image:
+        radial-gradient(rgba(27, 42, 74, 0.025) 1px, transparent 0),
+        radial-gradient(rgba(176, 141, 87, 0.02) 1px, transparent 0);
+      background-size: 16px 16px;
+      background-position: 0 0, 8px 8px;
+    }
+
+    /* Inline edit hover cue on screen */
+    [contenteditable="true"] {
+      outline: none;
+      border-radius: 2px;
+      transition: background-color 0.2s ease, box-shadow 0.2s ease;
+      cursor: text;
+    }
+
+    [contenteditable="true"]:hover {
+      background-color: rgba(176, 141, 87, 0.1);
+      box-shadow: 0 0 0 2px rgba(176, 141, 87, 0.12);
+    }
+
+    [contenteditable="true"]:focus {
+      background-color: rgba(176, 141, 87, 0.14);
+      box-shadow: 0 0 0 1px rgba(176, 141, 87, 0.55);
+    }
+
+    /* Diagonal hatch for Aztec placeholder */
+    .aztec-hatch {
+      background-image: repeating-linear-gradient(
+        -45deg,
+        transparent,
+        transparent 6px,
+        rgba(27, 42, 74, 0.045) 6px,
+        rgba(27, 42, 74, 0.045) 7px
+      );
+    }
+
+    /* Main First-Class Ticket (~190mm x 86mm) */
+    .ticket-frame {
+      width: 100%;
+      max-width: 190mm;
+      margin: 0 auto;
+      position: relative;
+    }
+
+    .crop-mark {
+      position: absolute;
+      width: 5mm;
+      height: 5mm;
+      pointer-events: none;
+    }
+    .crop-tl {
+      top: -3.5mm; left: -3.5mm;
+      border-top: 0.4pt solid rgba(27, 42, 74, 0.4);
+      border-left: 0.4pt solid rgba(27, 42, 74, 0.4);
+    }
+    .crop-tr {
+      top: -3.5mm; right: -3.5mm;
+      border-top: 0.4pt solid rgba(27, 42, 74, 0.4);
+      border-right: 0.4pt solid rgba(27, 42, 74, 0.4);
+    }
+    .crop-bl {
+      bottom: -3.5mm; left: -3.5mm;
+      border-bottom: 0.4pt solid rgba(27, 42, 74, 0.4);
+      border-left: 0.4pt solid rgba(27, 42, 74, 0.4);
+    }
+    .crop-br {
+      bottom: -3.5mm; right: -3.5mm;
+      border-bottom: 0.4pt solid rgba(27, 42, 74, 0.4);
+      border-right: 0.4pt solid rgba(27, 42, 74, 0.4);
+    }
+
+    .ticket-inner {
+      position: relative;
+      display: flex;
+      flex-direction: row;
+      height: 86mm;
+      border: 1px solid var(--navy);
+      box-shadow: 0 1px 4px rgba(27, 42, 74, 0.08);
+      overflow: hidden;
+    }
+
+    .gold-inset-frame {
+      pointer-events: none;
+      position: absolute;
+      inset: 4px;
+      border: 1px solid rgba(176, 141, 87, 0.75);
+      z-index: 10;
+    }
+
+    .notch {
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      border-radius: 9999px;
+      background-color: #FFFFFF;
+      border: 1px solid var(--navy);
+      z-index: 20;
+    }
+    .notch-top { top: -7px; left: calc(72% - 7px); }
+    .notch-bottom { bottom: -7px; left: calc(72% - 7px); }
+
+    /* Left main coupon (72%) */
+    .ticket-main {
+      width: 72%;
+      padding: 18px 26px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      z-index: 0;
+    }
+
+    .header-block {
+      text-align: center;
+    }
+
+    .class-strip {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 4px;
+    }
+
+    .hairline-gold {
+      height: 0.5pt;
+      flex: 1;
+      background: var(--gold);
+    }
+
+    .class-label {
+      font-size: 8.5px;
+      font-weight: 500;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
+
+    .event-title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: 0.16em;
+      color: var(--navy);
+      line-height: 1.15;
+    }
+
+    .emblem-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin: 5px 0;
+    }
+
+    .emblem-rule {
+      height: 0.5pt;
+      width: 48px;
+      background: rgba(27, 42, 74, 0.25);
+    }
+
+    .emblem-svg {
+      width: 56px;
+      height: 20px;
+    }
+
+    .sub-banner {
+      margin: 0;
+      font-size: 9px;
+      letter-spacing: 0.26em;
+      text-transform: uppercase;
+      color: rgba(27, 42, 74, 0.7);
+      font-weight: 500;
+    }
+
+    /* Passenger name band */
+    .passenger-band {
+      text-align: center;
+      margin: 6px 0;
+      padding: 6px 0;
+      border-top: 1px solid rgba(27, 42, 74, 0.15);
+      border-bottom: 1px solid rgba(27, 42, 74, 0.15);
+    }
+
+    .passenger-kicker {
+      display: block;
+      font-size: 7px;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 2px;
+      font-weight: 600;
+    }
+
+    .passenger-name {
+      font-size: 28px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      color: var(--navy);
+      line-height: 1.05;
+    }
+
+    /* Route + Metadata */
+    .route-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 7px;
+      margin-bottom: 7px;
+      border-bottom: 1px solid rgba(27, 42, 74, 0.12);
+    }
+
+    .route-col { flex: 1; }
+    .route-col.right { text-align: right; }
+
+    .route-label {
+      display: block;
+      font-size: 7.5px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--gold);
+      font-weight: 600;
+    }
+
+    .route-val {
+      font-size: 12.5px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      color: var(--navy);
+    }
+
+    .route-arrow {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0 6px;
+      color: var(--gold);
+    }
+
+    .route-dot {
+      width: 4px;
+      height: 4px;
+      border-radius: 9999px;
+      background: var(--gold);
+    }
+
+    .route-line {
+      width: 48px;
+      height: 0.6pt;
+      background: var(--gold);
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px 10px;
+      text-align: left;
+    }
+
+    .meta-label {
+      display: block;
+      font-size: 7px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: rgba(27, 42, 74, 0.55);
+    }
+
+    .meta-val {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--navy);
+    }
+
+    .serial-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 8px;
+      margin-top: 6px;
+      border-top: 1px solid rgba(27, 42, 74, 0.15);
+      font-size: 8.5px;
+    }
+
+    .serial-no {
+      letter-spacing: 0.14em;
+      color: var(--crimson);
+      font-weight: 500;
+    }
+
+    .serial-note {
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: rgba(27, 42, 74, 0.55);
+      font-weight: 500;
+    }
+
+    /* Right entry stub (28%) */
+    .ticket-stub {
+      width: 28%;
+      border-left: 1px dashed rgba(27, 42, 74, 0.45);
+      padding: 18px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      text-align: center;
+      background: rgba(250, 248, 243, 0.7);
+    }
+
+    .stub-heading {
+      margin: 0;
+      font-size: 9px;
+      font-weight: 600;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: var(--navy);
+    }
+
+    .stub-sub {
+      margin: 2px 0 0 0;
+      font-size: 7.5px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--gold);
+      font-weight: 500;
+    }
+
+    .aztec-box {
+      position: relative;
+      width: 36mm;
+      height: 36mm;
+      max-width: 138px;
+      max-height: 138px;
+      padding: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid rgba(27, 42, 74, 0.2);
+    }
+
+    .reg {
+      position: absolute;
+      width: 10px;
+      height: 10px;
+    }
+    .reg-tl { top: 0; left: 0; border-top: 1.5px solid var(--navy); border-left: 1.5px solid var(--navy); }
+    .reg-tr { top: 0; right: 0; border-top: 1.5px solid var(--navy); border-right: 1.5px solid var(--navy); }
+    .reg-bl { bottom: 0; left: 0; border-bottom: 1.5px solid var(--navy); border-left: 1.5px solid var(--navy); }
+    .reg-br { bottom: 0; right: 0; border-bottom: 1.5px solid var(--navy); border-right: 1.5px solid var(--navy); }
+
+    .aztec-inner {
+      width: 100%;
+      height: 100%;
+      background: #FFFFFF;
+      border: 1px solid rgba(176, 141, 87, 0.5);
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .aztec-label {
+      font-size: 7px;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      color: var(--navy);
+      line-height: 1.25;
+      text-transform: uppercase;
+    }
+
+    .aztec-scan {
+      font-style: italic;
+      font-size: 9px;
+      color: var(--crimson);
+      margin-top: 4px;
+    }
+
+    .stub-footer {
+      width: 100%;
+      padding-top: 8px;
+      border-top: 1px solid rgba(27, 42, 74, 0.15);
+    }
+
+    .stub-footer p {
+      margin: 0;
+      font-size: 6.5px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(27, 42, 74, 0.65);
+      line-height: 1.35;
+    }
+
+    /* Fold guide and companion Journey Information panel */
+    .fold-guide {
+      max-width: 190mm;
+      margin: 44px auto;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      font-size: 8px;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      color: rgba(27, 42, 74, 0.35);
+    }
+
+    .fold-rule {
+      flex: 1;
+      border-top: 1px dotted rgba(27, 42, 74, 0.25);
+    }
+
+    .journey-panel {
+      max-width: 190mm;
+      margin: 0 auto;
+      border: 1px solid rgba(27, 42, 74, 0.25);
+      padding: 32px;
+      position: relative;
+      text-align: center;
+    }
+
+    .journey-inset {
+      pointer-events: none;
+      position: absolute;
+      inset: 5px;
+      border: 1px solid rgba(176, 141, 87, 0.4);
+    }
+
+    .journey-kicker {
+      margin: 0 0 4px 0;
+      font-size: 8.5px;
+      letter-spacing: 0.26em;
+      text-transform: uppercase;
+      color: var(--gold);
+      font-weight: 500;
+    }
+
+    .journey-title {
+      margin: 0 0 24px 0;
+      font-size: 18px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--navy);
+    }
+
+    .journey-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 24px;
+      text-align: left;
+      border-top: 1px solid rgba(27, 42, 74, 0.15);
+      border-bottom: 1px solid rgba(27, 42, 74, 0.15);
+      padding: 24px 0;
+    }
+
+    .journey-col h3 {
+      margin: 0 0 6px 0;
+      font-size: 8px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--gold);
+      font-weight: 600;
+    }
+
+    .journey-col p {
+      margin: 0;
+      font-size: 14.5px;
+      line-height: 1.55;
+      color: var(--navy);
+    }
+
+    .journey-note {
+      margin: 22px 0 0 0;
+      font-style: italic;
+      font-size: 13.5px;
+      color: rgba(27, 42, 74, 0.75);
+    }
+
+    /* Responsive stack on narrow mobile screens */
+    @media (max-width: 720px) {
+      .page-wrap { padding: 16px 10px; }
+      .a4-sheet { padding: 18px 12px; min-height: auto; }
+      .crop-mark, .notch { display: none; }
+      .ticket-inner { flex-direction: column; height: auto; }
+      .ticket-main { width: 100%; padding: 18px 16px; }
+      .ticket-stub {
+        width: 100%;
+        border-left: none;
+        border-top: 1px dashed rgba(27, 42, 74, 0.45);
+        gap: 14px;
+      }
+      .meta-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .journey-grid { grid-template-columns: 1fr; }
+    }
+
+    /* Exact A4 Portrait print styling */
+    @page {
+      size: A4 portrait;
+      margin: 12mm;
+    }
+
+    @media print {
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
+      html, body {
+        background: #FFFFFF !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+
+      .no-print { display: none !important; }
+      .page-wrap { padding: 0 !important; }
+
+      .a4-sheet {
+        width: 100% !important;
+        max-width: none !important;
+        min-height: auto !important;
+        margin: 0 !important;
+        padding: 6mm 0 0 0 !important;
+        box-shadow: none !important;
+      }
+
+      .ticket-frame {
+        width: 186mm !important;
+        max-width: 186mm !important;
+        page-break-inside: avoid;
+      }
+
+      .ticket-inner {
+        height: 86mm !important;
+        flex-direction: row !important;
+      }
+
+      .ticket-main { width: 72% !important; }
+      .ticket-stub {
+        width: 28% !important;
+        border-left: 1px dashed rgba(27, 42, 74, 0.5) !important;
+        border-top: none !important;
+      }
+
+      .crop-mark, .notch { display: block !important; }
+
+      [contenteditable="true"],
+      [contenteditable="true"]:hover,
+      [contenteditable="true"]:focus {
+        background-color: transparent !important;
+        box-shadow: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="toolbar no-print">
+    <div class="toolbar-inner">
+      <div class="toolbar-title-wrap">
+        <div class="toolbar-dot"></div>
+        <div>
+          <p class="toolbar-title font-display">Soiree First-Class Rail Pass Mockup</p>
+          <p class="toolbar-sub">Zero-CDN reference &bull; Click any field to preview edits &bull; Prints cleanly on A4 with crop marks</p>
+        </div>
+      </div>
+      <button type="button" class="print-btn" id="printBtn">Print / Save as A4 PDF</button>
+    </div>
+  </header>
+
+  <main class="page-wrap">
+    <div class="a4-sheet">
+      <div class="sheet-caption">
+        <span>Cut along outer crop marks</span>
+        <span>Format: 190 &times; 86 mm &bull; First-Class Letterpress Edition</span>
+      </div>
+
+      <section class="ticket-frame" aria-label="First-Class Event Entry Pass">
+        <div class="crop-mark crop-tl"></div>
+        <div class="crop-mark crop-tr"></div>
+        <div class="crop-mark crop-bl"></div>
+        <div class="crop-mark crop-br"></div>
+
+        <div class="ticket-paper ticket-inner">
+          <div class="gold-inset-frame"></div>
+          <div class="notch notch-top"></div>
+          <div class="notch notch-bottom"></div>
+
+          <!-- Left: main ticket coupon (72%) -->
+          <div class="ticket-main">
+            <div class="header-block">
+              <div class="class-strip">
+                <span class="hairline-gold"></span>
+                <span class="class-label" contenteditable="true">First Class &bull; Admit One</span>
+                <span class="hairline-gold"></span>
+              </div>
+
+              <h1 class="event-title font-display" contenteditable="true">THE CELEBRATION</h1>
+
+              <div class="emblem-row">
+                <span class="emblem-rule"></span>
+                <svg class="emblem-svg" viewBox="0 0 120 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                  <line x1="6" y1="30" x2="114" y2="30" stroke="#B08D57" stroke-width="1"/>
+                  <line x1="14" y1="33" x2="106" y2="33" stroke="#1B2A4A" stroke-width="0.6" stroke-dasharray="3 2"/>
+                  <path d="M22 25 H90 L98 25 L92 18 H88 V12 H60 V18 H34 V25" stroke="#1B2A4A" stroke-width="1.2" stroke-linejoin="round"/>
+                  <path d="M31 12 H63" stroke="#1B2A4A" stroke-width="1.4" stroke-linecap="round"/>
+                  <path d="M36 12 V18 H58 V12" stroke="#1B2A4A" stroke-width="1"/>
+                  <rect x="40" y="13.5" width="6" height="3.5" stroke="#B08D57" stroke-width="0.8"/>
+                  <rect x="48" y="13.5" width="6" height="3.5" stroke="#B08D57" stroke-width="0.8"/>
+                  <path d="M81 18 V9 H87 V18" stroke="#1B2A4A" stroke-width="1.1" stroke-linejoin="round"/>
+                  <path d="M79.5 9 H88.5" stroke="#1B2A4A" stroke-width="1.2" stroke-linecap="round"/>
+                  <path d="M67 18 C67 13 73 13 73 18" stroke="#1B2A4A" stroke-width="1.1"/>
+                  <circle cx="38" cy="27.5" r="2.5" fill="#FAF8F3" stroke="#1B2A4A" stroke-width="1.1"/>
+                  <circle cx="48" cy="27.5" r="2.5" fill="#FAF8F3" stroke="#1B2A4A" stroke-width="1.1"/>
+                  <circle cx="62" cy="27.5" r="2.5" fill="#FAF8F3" stroke="#1B2A4A" stroke-width="1.1"/>
+                  <circle cx="72" cy="27.5" r="2.5" fill="#FAF8F3" stroke="#1B2A4A" stroke-width="1.1"/>
+                  <circle cx="85" cy="28" r="1.9" fill="#FAF8F3" stroke="#1B2A4A" stroke-width="1.1"/>
+                  <line x1="38" y1="27.5" x2="72" y2="27.5" stroke="#B08D57" stroke-width="0.9"/>
+                  <circle cx="91.5" cy="20" r="1" fill="#B08D57"/>
+                </svg>
+                <span class="emblem-rule"></span>
+              </div>
+
+              <p class="sub-banner" contenteditable="true">Boarding Pass &amp; Entry Ticket</p>
+            </div>
+
+            <div class="passenger-band">
+              <span class="passenger-kicker">Passenger</span>
+              <div class="passenger-name font-serif-editorial" contenteditable="true">Anna de Vries</div>
+            </div>
+
+            <div>
+              <div class="route-row">
+                <div class="route-col">
+                  <span class="route-label">Venue</span>
+                  <span class="route-val font-display" contenteditable="true">MAIN STATION HALL</span>
+                </div>
+                <div class="route-arrow" aria-hidden="true">
+                  <span class="route-dot"></span>
+                  <span class="route-line"></span>
+                  <svg width="10" height="10" viewBox="0 0 12 12" fill="none">
+                    <path d="M4 2L8 6L4 10" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </div>
+                <div class="route-col right">
+                  <span class="route-label">Segments</span>
+                  <span class="route-val font-display" contenteditable="true">CEREMONY &amp; LUNCH</span>
+                </div>
+              </div>
+
+              <div class="meta-grid">
+                <div>
+                  <span class="meta-label">Date</span>
+                  <span class="meta-val font-serif-editorial" contenteditable="true">12 Sep 2026</span>
+                </div>
+                <div>
+                  <span class="meta-label">Doors</span>
+                  <span class="meta-val font-serif-editorial" contenteditable="true">13:30</span>
+                </div>
+                <div>
+                  <span class="meta-label">Start</span>
+                  <span class="meta-val font-serif-editorial" contenteditable="true">14:00</span>
+                </div>
+                <div>
+                  <span class="meta-label">Class</span>
+                  <span class="meta-val font-serif-editorial" contenteditable="true">First Class</span>
+                </div>
+                <div>
+                  <span class="meta-label">Pass</span>
+                  <span class="meta-val font-serif-editorial" contenteditable="true">Personal</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="serial-footer">
+              <span class="serial-no font-mono-ticket" contenteditable="true">N&ordm; SW-7K4M &bull; FIRST CLASS</span>
+              <span class="serial-note" contenteditable="true">Personal Pass &bull; Single Entry</span>
+            </div>
+          </div>
+
+          <!-- Right: perforated entry stub (28%) -->
+          <div class="ticket-stub">
+            <div>
+              <p class="stub-heading font-display" contenteditable="true">Entry Stub</p>
+              <p class="stub-sub" contenteditable="true">Admit One</p>
+            </div>
+
+            <div class="aztec-box aztec-hatch">
+              <span class="reg reg-tl"></span>
+              <span class="reg reg-tr"></span>
+              <span class="reg reg-bl"></span>
+              <span class="reg reg-br"></span>
+
+              <div class="aztec-inner">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" style="color: rgba(27,42,74,0.35); margin-bottom: 6px;" aria-hidden="true">
+                  <rect x="2" y="2" width="20" height="20" stroke="currentColor" stroke-width="1"/>
+                  <rect x="5" y="5" width="14" height="14" stroke="currentColor" stroke-width="1"/>
+                  <rect x="8" y="8" width="8" height="8" stroke="currentColor" stroke-width="1"/>
+                  <rect x="11" y="11" width="2" height="2" fill="currentColor"/>
+                </svg>
+                <span class="aztec-label font-mono-ticket">Aztec Code<br/>36 &times; 36 mm</span>
+                <span class="aztec-scan font-serif-editorial">Scan upon arrival</span>
+              </div>
+            </div>
+
+            <div class="stub-footer">
+              <p class="font-mono-ticket" contenteditable="true">SW-7K4M<br/>Station Check</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="fold-guide">
+        <span class="fold-rule"></span>
+        <span>Optional Fold Line &bull; Journey Information</span>
+        <span class="fold-rule"></span>
+      </div>
+
+      <section class="journey-panel ticket-paper">
+        <div class="journey-inset"></div>
+        <p class="journey-kicker">Guest Itinerary &amp; Notes</p>
+        <h2 class="journey-title font-display">Journey Information</h2>
+
+        <div class="journey-grid">
+          <div class="journey-col">
+            <h3>Venue</h3>
+            <p class="font-serif-editorial" contenteditable="true">
+              Main Station Hall<br/>
+              Stationsplein 1, Example City<br/>
+              1000 AA
+            </p>
+          </div>
+          <div class="journey-col">
+            <h3>Dress Code</h3>
+            <p class="font-serif-editorial" contenteditable="true">
+              Festive smart casual<br/>
+              Comfortable shoes for courtyard
+            </p>
+          </div>
+          <div class="journey-col">
+            <h3>Arrival</h3>
+            <p class="font-serif-editorial" contenteditable="true">
+              Present this pass on your phone or printed on paper at the entrance.
+            </p>
+          </div>
+        </div>
+
+        <p class="journey-note font-serif-editorial" contenteditable="true">
+          Save a screenshot or keep your confirmation email for offline check-in.
+        </p>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    document.getElementById('printBtn').addEventListener('click', function () {
+      window.print();
+    });
+  </script>
+</body>
+</html>

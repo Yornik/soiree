@@ -288,48 +288,52 @@ All routes except `/checkin/v1/pair` require a valid door session cookie (`soire
 
 ### Visual style: classic first-class rail ticket
 
-Design every email pass and web pass card after classic European first-class rail print (Wagons-Lits / Art Deco).
-Keep the aesthetic crisp, geometric, and typographic rather than heavily illustrated.
+Design every email pass and web pass card as a refined European first-class letterpress rail ticket.
+See the self-contained HTML mockup in [assets/rail-ticket-mockup.html](assets/rail-ticket-mockup.html) for exact proportions and print layout.
 
 ```text
 +--------------------------------------------------+  (  +----------------------+
-|  [NAVY HEADER]                                   |  :  |  ENTRY STUB          |
-|    EVENT TITLE                                   |  :  |                      |
-|    FIRST CLASS · ADMIT ONE                       |  :  |  +----------------+  |
-|  +--------------------------------------------+  |  :  |  |                |  |
-|  |  [IVORY COUPON INSET]                      |  |  :  |  |   AZTEC CODE   |  |
-|  |    PASSENGER: Anna de Vries                |  |  :  |  |  (white pad)   |  |
-|  |  ----------------------------------------  |  |  :  |  |                |  |
-|  |    DATE: 12 Sep 2026  ·  VENUE: Main Hall  |  |  :  |  +----------------+  |
-|  |    SEGMENTS: Ceremony, Lunch               |  |  :  |                      |
-|  |    TICKET NO: SW-7K4M                      |  |  :  |    SW-7K4M           |
-|  +--------------------------------------------+  |  :  |    SCAN AT ENTRANCE  |
+|  --------- FIRST CLASS · ADMIT ONE ------------  |  :  |  ENTRY STUB          |
+|                 EVENT TITLE                      |  :  |  ADMIT ONE           |
+|              --- [rail emblem] ---               |  :  |  +----------------+  |
+|             BOARDING PASS & ENTRY                |  :  |  | +            + |  |
+|  ----------------------------------------------  |  :  |  |   AZTEC CODE   |  |
+|             PASSENGER: Anna de Vries             |  :  |  |   36 x 36 mm   |  |
+|  ----------------------------------------------  |  :  |  | +            + |  |
+|  VENUE: Main Hall   --->   SEGMENTS: Ceremony    |  :  |  +----------------+  |
+|  DATE · DOORS · START · CLASS · PASS             |  :  |                      |
+|  Nº SW-7K4M · FIRST CLASS   Single Entry         |  :  |    SW-7K4M           |
 +--------------------------------------------------+  )  +----------------------+
-                     ~72% main coupon              perf        ~28% stub
+               ~72% main coupon                    perf        ~28% stub
 ```
 
-#### Palette and structure
+#### Palette and letterpress structure
 
-- Outer ticket frame: deep Wagons-Lits navy (`#152A40`) with crisp double-hairline antique brass rules (`#C5A467`).
-- Main coupon inset: warm ivory paper panel (`#FBF6EA`) with deep navy ink (`#152A40`) and horizontal brass dividers.
-- Stub divider: vertical dashed perforation line with semicircular top and bottom notches separating the ~72% coupon from the ~28% stub.
-- Barcode pad: pure white square pad (`#FFFFFF`) inside the navy stub for maximum Aztec contrast, with `shortCode` underneath.
-- Typography: pair one classic serif for titles and names with tracked uppercase sans or monospace for metadata and ticket numbers.
+- Card stock background: warm letterpress ivory (`#FAF8F3`) with optional subtle CSS dot grain.
+- Primary ink and outer border: deep navy (`#1B2A4A`).
+- Inner hairline border and rules: antique brass (`#B08D57`) with light brass accents (`#D4C3A1`).
+- Serial number and scan-prompt accent: deep crimson (`#7A263A`) in monospace (`Nº SW-7K4M`).
+- Proportions: `190 mm x 86 mm` horizontal ticket split into a 72% main coupon and 28% perforated stub.
+- Stub divider: vertical dashed perforation with semicircular top and bottom punch-out notches.
+- Emblem: one minimal geometric hairline locomotive SVG rather than heavy illustration.
+- Barcode pad: `36 mm x 36 mm` square white pad framed with four navy corner registration marks.
+- Typography: editorial serif for titles and passenger names, clean sans for micro-labels, and monospace for serial codes.
 
-#### Visual restraint rules
+#### Visual restraint and CSP rules
 
-- Use clean geometric borders (double rules, stepped Art Deco corners, optional minimal rail-tick border).
-- Do not add baroque floral filigree, curved banner text, decorative swashes, or clip-art locomotives.
+- Avoid baroque floral filigree, warped banner lettering, decorative swashes, and raster texture files.
 - Use real event and guest fields only (`title`, `edition_label`, `guestName`, `date_display`, `venue_name`, `segments`, `shortCode`).
 - Never hardcode gendered or wedding-only boilerplate labels (such as "Bride & Groom").
+- Production templates must use zero third-party CDNs (no Tailwind CDN and no Google Fonts).
+  Use self-hosted CSS and system serif/monospace font stacks (or self-hosted WOFF2 subsets).
 
-#### Email, mobile, and print behavior
+#### Email, mobile, and A4 print behavior
 
 - Stack one full rail ticket per attending guest inside multi-guest household confirmation emails.
-- Build email tickets with table-based inline CSS and system serif/monospace font stacks.
-  Avoid remote webfonts, raster background textures, and remote images so Gmail, Apple Mail, and Outlook render offline cleanly.
-- Collapse the two columns vertically under 520 px so the Aztec code stays large and easy to scan.
-- Include a `@media print` stylesheet on the web receipt view so guests can print clean physical tickets.
+- Build email tickets with table-based inline CSS so Gmail, Apple Mail, and Outlook render cleanly offline.
+- Collapse the two columns vertically under 720 px so the Aztec code stays large on phones.
+- Support A4 portrait printing (`@page { size: A4 portrait; margin: 12mm; }`) with corner trim crop marks.
+- Include an optional companion "Journey Information" panel below a dotted fold guide (venue address, dress code, arrival notes).
 
 ## Door scanner client (`check-in.example.test`)
 
